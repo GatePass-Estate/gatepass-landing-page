@@ -10,6 +10,28 @@ export const images = {
 	fingerImage: '/images/finger-image.png',
 	horizonImage: '/images/horizon-image.png',
 	circleImage: '/images/circle.png',
+	incidentSummaryIllust: '/images/incident-summary.svg',
+	calculatorIllust: '/images/calculator-illust.svg',
+	housingEstate: '/icons/housing-estate.svg',
+	essentials: {
+		notifications: '/icons/notifications.svg',
+		userManagement: '/icons/user-management.svg',
+		codeSharing: '/icons/code-sharing.svg',
+		twoFactor: '/icons/two-factor.svg',
+		fingerprint: '/icons/fingerprint.svg',
+		deviceControl: '/icons/device-control.svg',
+		stolenLogin: '/icons/stolen-login.svg',
+		rolesAudit: '/icons/roles-audit.svg',
+		apps: '/icons/apps.svg',
+	},
+	billing: {
+		addUsers: '/icons/add-users.svg',
+		reuseSeats: '/icons/reuse-seats.svg',
+		aiTools: '/icons/ai-tools.svg',
+		gift: '/icons/gift.svg',
+		payAhead: '/icons/pay-ahead.svg',
+		changePlans: '/icons/change-plans.svg',
+	},
 } as const;
 
 export default images;

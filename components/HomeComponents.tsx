@@ -6,9 +6,9 @@ import { ReactNode } from 'react';
 /*  Reusable helpers                                                   */
 /* ------------------------------------------------------------------ */
 
-export const Section = ({ children, className = '', style }: { children: ReactNode; className?: string; style?: React.CSSProperties }) => (
-	<div className={`w-full ${className}`} style={style}>
-		<div className="max-w-360 mx-auto px-6 md:px-12 h-full">{children}</div>
+export const Section = ({ children, className = '', style, id }: { children: ReactNode; className?: string; style?: React.CSSProperties; id?: string }) => (
+	<div id={id} className={`w-full ${className}`} style={style}>
+		<div className="max-w-360 mx-auto px-4 sm:px-6 md:px-12 h-full">{children}</div>
 	</div>
 );
 
