@@ -38,7 +38,7 @@ const Navbar = () => {
 		{ label: 'Contact', path: '/contact' },
 	];
 	return (
-		<nav className="w-full z-50 relative" style={{ background: LP.dark }}>
+		<nav className="w-full z-50 sticky top-0" style={{ background: LP.dark }}>
 			<div className="max-w-7xl mx-auto px-6 md:px-12 py-2 md:py-4 flex items-center justify-between">
 				<Link href="/">
 					<img src={images.gatepassWhiteLogo} alt="GatePass" className="-ml-6 cursor-pointer object-contain" style={{ width: 180, height: 'auto' }} />
@@ -210,9 +210,9 @@ const Footer = () => {
 /* ------------------------------------------------------------------ */
 export default function LandingLayout({ children }: { children: ReactNode }) {
 	return (
-		<div className="w-full min-h-screen flex flex-col overflow-x-hidden" style={{ backgroundColor: LP.dark }}>
+		<div className="w-full min-h-screen flex flex-col" style={{ backgroundColor: LP.dark }}>
 			<Navbar />
-			<main className="flex-1">{children}</main>
+			<main className="flex-1 overflow-x-hidden">{children}</main>
 			<Footer />
 		</div>
 	);

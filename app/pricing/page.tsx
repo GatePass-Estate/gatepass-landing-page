@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import LandingLayout, { LP } from '@/components/LandingLayout';
 import { Section } from '@/components/HomeComponents';
@@ -17,6 +17,8 @@ const P2 = 'color-mix(in srgb, #000000 20%, #E5F6FF)';
 /* ------------------------------------------------------------------ */
 /*  Plans                                                               */
 /* ------------------------------------------------------------------ */
+type PlanFeature = { label: string; checked?: boolean };
+
 type Plan = {
 	id: string;
 	name: string;
@@ -25,10 +27,14 @@ type Plan = {
 	showFrom?: boolean;
 	detail: string;
 	detailMuted?: string;
+	/** Shown under price in the features overlay (Watch uses a single orange line). */
+	overlayDetail?: string;
+	footnote?: string;
 	cta: string;
 	popular?: boolean;
 	custom?: boolean;
 	monthly?: number;
+	features: PlanFeature[];
 };
 
 const plans: Plan[] = [
@@ -40,22 +46,42 @@ const plans: Plan[] = [
 		detail: 'Up to 10 users',
 		cta: 'Calculate Total Cost',
 		monthly: 0,
+		features: [
+			{ label: 'Personal access codes for residents or staff' },
+			{ label: 'Guest codes' },
+			{ label: 'Households or departments' },
+			{ label: 'ID checks' },
+			{ label: '14-day access history' },
+		],
 	},
 	{
 		id: 'watch',
 		name: 'Watch',
-		subtitle: 'Get your gate started',
+		subtitle: 'Run your gate properly',
 		price: '₦630',
 		showFrom: true,
 		detail: '+ ₦630 per user',
 		detailMuted: 'per month',
+		overlayDetail: 'per user, per month',
 		cta: 'Calculate Total Cost',
 		monthly: 630,
+		features: [
+			{ label: 'Personal access codes for residents or staff' },
+			{ label: 'Guest codes' },
+			{ label: 'Households or departments' },
+			{ label: 'ID checks' },
+			{ label: '14-day access history' },
+			{ label: 'Saved guest contacts' },
+			{ label: 'Incident reporting and review' },
+			{ label: 'Broadcasts and announcements' },
+			{ label: '30-day access history' },
+			{ label: 'Advanced code controls: schedule codes ahead, set date and time-of-day windows, freeze or extend a code' },
+		],
 	},
 	{
 		id: 'sentinel',
 		name: 'Sentinel',
-		subtitle: 'Get your gate started',
+		subtitle: 'Spot trouble early',
 		price: '₦7,500',
 		showFrom: true,
 		detail: '+ ₦630 per user',
@@ -63,26 +89,88 @@ const plans: Plan[] = [
 		cta: 'Calculate Total Cost',
 		popular: true,
 		monthly: 7500,
+		features: [
+			{ label: 'Personal access codes for residents or staff' },
+			{ label: 'Guest codes' },
+			{ label: 'Households or departments' },
+			{ label: 'ID checks' },
+			{ label: '14-day access history' },
+			{ label: 'Saved guest contacts' },
+			{ label: 'Incident reporting and review' },
+			{ label: 'Broadcasts and announcements' },
+			{ label: '30-day access history' },
+			{ label: 'Advanced code controls: schedule codes ahead, set date and time-of-day windows, freeze or extend a code' },
+			{ label: 'AI anomaly detection: flags unusual access and rates how serious it is' },
+			{ label: 'Incident statistics' },
+			{ label: '6-month access history' },
+		],
 	},
 	{
 		id: 'command',
 		name: 'Command',
-		subtitle: 'Get your gate started',
+		subtitle: 'Full security intelligence',
 		price: '₦15,500',
 		showFrom: true,
 		detail: '+ ₦630 per user',
 		detailMuted: 'per month',
+		footnote: 'Fixed fee charged once per organisation, not per user.',
 		cta: 'Calculate Total Cost',
 		monthly: 15500,
+		features: [
+			{ label: 'Personal access codes for residents or staff' },
+			{ label: 'Guest codes' },
+			{ label: 'Households or departments' },
+			{ label: 'ID checks' },
+			{ label: '14-day access history' },
+			{ label: 'Saved guest contacts' },
+			{ label: 'Incident reporting and review' },
+			{ label: 'Broadcasts and announcements' },
+			{ label: '30-day access history' },
+			{ label: 'Advanced code controls: schedule codes ahead, set date and time-of-day windows, freeze or extend a code' },
+			{ label: 'AI anomaly detection: flags unusual access and rates how serious it is' },
+			{ label: 'Incident statistics' },
+			{ label: '6-month access history' },
+			{ label: 'Written AI reports explaining each flagged anomaly' },
+			{ label: 'Written incident summaries' },
+			{ label: 'Time-pattern detection, like a sudden rise in late-night entries' },
+			{ label: 'Real-time security alerts' },
+			{ label: 'Priority support' },
+			{ label: '1-year access history' },
+		],
 	},
 	{
 		id: 'custom',
 		name: 'Custom',
-		subtitle: 'Get your gate started',
+		subtitle: 'Built around your needs',
 		price: "Let's Build It",
 		detail: 'for multi-site or special needs',
 		cta: 'Select your features',
 		custom: true,
+		footnote: 'Fixed fee charged once per organisation, not per user.',
+		features: [
+			{ label: 'Personal access codes for residents or staff', checked: true },
+			{ label: 'Guest codes', checked: false },
+			{ label: 'Households or departments', checked: true },
+			{ label: 'ID checks', checked: true },
+			{ label: '14-day access history', checked: false },
+			{ label: 'Saved guest contacts', checked: false },
+			{ label: 'Incident reporting and review', checked: true },
+			{ label: 'Broadcasts and announcements', checked: true },
+			{ label: '30-day access history', checked: true },
+			{ label: 'Advanced code controls: schedule codes ahead, set date and time-of-day windows, freeze or extend a code', checked: true },
+			{ label: 'AI anomaly detection: flags unusual access and rates how serious it is', checked: true },
+			{ label: 'Incident statistics', checked: true },
+			{ label: '6-month access history', checked: true },
+			{ label: 'Written AI reports explaining each flagged anomaly', checked: true },
+			{ label: 'Written incident summaries', checked: true },
+			{ label: 'Time-pattern detection, like a sudden rise in late-night entries', checked: true },
+			{ label: 'Real-time security alerts', checked: false },
+			{ label: 'Priority support', checked: false },
+			{ label: '1-year access history', checked: false },
+			{ label: 'Choose exactly the features you need', checked: false },
+			{ label: 'Priced from the same rate card', checked: false },
+			{ label: 'Built for developers, facility managers and multi-site clients', checked: false },
+		],
 	},
 ];
 
@@ -152,7 +240,7 @@ const essentials = [
 const faqs = [
 	{
 		q: 'Do residents or staff pay anything?',
-		a: 'No. Only the estate, company or school is billed. Residents, staff and guards use the app at no extra cost.',
+		a: 'No. Only the estate, company or institution is billed. Residents, staff and guards use the app at no extra cost.',
 	},
 	{
 		q: 'What counts as a user?',
@@ -228,11 +316,26 @@ function CellValue({ value }: { value: Cell }) {
 
 const PER_USER = 630;
 
-function resolvePlan(users: number): { plan: Plan; perUser: number; total: number } {
-	if (users <= 10) return { plan: plans[0], perUser: 0, total: 0 };
-	if (users <= 100) return { plan: plans[1], perUser: PER_USER, total: 630 + users * PER_USER };
-	if (users <= 300) return { plan: plans[2], perUser: PER_USER, total: 7500 + users * PER_USER };
-	return { plan: plans[3], perUser: PER_USER, total: 15500 + users * PER_USER };
+const calculablePlans = plans.filter((p) => !p.custom);
+
+function estimateForPlan(plan: Plan, users: number): { plan: Plan; perUser: number; fixedFee: number; seatsCost: number; total: number } {
+	if (plan.id === 'access') return { plan, perUser: 0, fixedFee: 0, seatsCost: 0, total: 0 };
+	if (plan.id === 'watch') {
+		const seatsCost = users * PER_USER;
+		return { plan, perUser: PER_USER, fixedFee: 0, seatsCost, total: seatsCost };
+	}
+	if (plan.id === 'sentinel') {
+		const fixedFee = 7500;
+		const seatsCost = users * PER_USER;
+		return { plan, perUser: PER_USER, fixedFee, seatsCost, total: fixedFee + seatsCost };
+	}
+	if (plan.id === 'command') {
+		const fixedFee = 15500;
+		const seatsCost = users * PER_USER;
+		return { plan, perUser: PER_USER, fixedFee, seatsCost, total: fixedFee + seatsCost };
+	}
+	const seatsCost = users * PER_USER;
+	return { plan, perUser: PER_USER, fixedFee: 0, seatsCost, total: seatsCost };
 }
 
 function formatNaira(amount: number) {
@@ -247,15 +350,67 @@ export default function PricingPage() {
 	const { open } = useModal();
 	const router = useRouter();
 	const [users, setUsers] = useState(10);
+	const [usersDraft, setUsersDraft] = useState('10');
+	const [selectedPlanId, setSelectedPlanId] = useState('access');
+	const [planPickerOpen, setPlanPickerOpen] = useState(false);
 	const [openFaq, setOpenFaq] = useState<number | null>(0);
+	const [featuresPlanId, setFeaturesPlanId] = useState<string | null>(null);
+	const planPickerRef = useRef<HTMLDivElement>(null);
 
-	const estimate = useMemo(() => resolvePlan(users), [users]);
+	const selectedPlan = useMemo(
+		() => calculablePlans.find((p) => p.id === selectedPlanId) ?? calculablePlans[0],
+		[selectedPlanId],
+	);
+	const estimate = useMemo(() => estimateForPlan(selectedPlan, users), [selectedPlan, users]);
 	const displayPrice = estimate.perUser === 0 ? 'FREE' : formatNaira(estimate.perUser);
 	const userPct = ((users - 1) / (500 - 1)) * 100;
+	const featuresPlan = plans.find((p) => p.id === featuresPlanId) ?? null;
+
+	const setUserCount = (value: number) => {
+		const next = Math.min(500, Math.max(1, Math.round(value)));
+		setUsers(next);
+		setUsersDraft(String(next));
+	};
 
 	useEffect(() => {
 		document.title = 'Pricing — GatePass';
 	}, []);
+
+	useEffect(() => {
+		if (!featuresPlanId) return;
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key === 'Escape') setFeaturesPlanId(null);
+		};
+		document.addEventListener('keydown', onKey);
+		const prev = document.body.style.overflow;
+		document.body.style.overflow = 'hidden';
+		return () => {
+			document.removeEventListener('keydown', onKey);
+			document.body.style.overflow = prev;
+		};
+	}, [featuresPlanId]);
+
+	useEffect(() => {
+		if (!planPickerOpen) return;
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key === 'Escape') setPlanPickerOpen(false);
+		};
+		const onPointer = (e: PointerEvent) => {
+			if (planPickerRef.current?.contains(e.target as Node)) return;
+			setPlanPickerOpen(false);
+		};
+		document.addEventListener('keydown', onKey);
+		// bubble phase so option clicks register before any outside-close logic
+		document.addEventListener('pointerdown', onPointer);
+		return () => {
+			document.removeEventListener('keydown', onKey);
+			document.removeEventListener('pointerdown', onPointer);
+		};
+	}, [planPickerOpen]);
+
+	const scrollToCalculator = () => {
+		document.getElementById('calculate')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+	};
 
 	const handleCta = (plan: Plan) => {
 		if (plan.custom) {
@@ -263,6 +418,16 @@ export default function PricingPage() {
 			return;
 		}
 		open();
+	};
+
+	const handlePlanCta = (plan: Plan) => {
+		if (plan.custom) {
+			handleCta(plan);
+			return;
+		}
+		setSelectedPlanId(plan.id);
+		setPlanPickerOpen(false);
+		scrollToCalculator();
 	};
 
 	return (
@@ -284,7 +449,12 @@ export default function PricingPage() {
 					{/* Top row — 3 plans */}
 					<div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-5 pt-4">
 						{plans.slice(0, 3).map((plan) => (
-							<PlanCard key={plan.id} plan={plan} onCta={() => handleCta(plan)} />
+							<PlanCard
+								key={plan.id}
+								plan={plan}
+								onCta={() => handlePlanCta(plan)}
+								onViewFeatures={() => setFeaturesPlanId(plan.id)}
+							/>
 						))}
 					</div>
 
@@ -292,12 +462,27 @@ export default function PricingPage() {
 					<div className="grid grid-cols-1 md:grid-cols-6 gap-5">
 						{plans.slice(3).map((plan, i) => (
 							<div key={plan.id} className={i === 0 ? 'md:col-span-2 md:col-start-2' : 'md:col-span-2 md:col-start-4'}>
-								<PlanCard plan={plan} onCta={() => handleCta(plan)} />
+								<PlanCard
+									plan={plan}
+									onCta={() => handlePlanCta(plan)}
+									onViewFeatures={() => setFeaturesPlanId(plan.id)}
+								/>
 							</div>
 						))}
 					</div>
 				</div>
 			</Section>
+
+			{featuresPlan && (
+				<FeaturesOverlay
+					plan={featuresPlan}
+					onClose={() => setFeaturesPlanId(null)}
+					onCta={() => {
+						setFeaturesPlanId(null);
+						handlePlanCta(featuresPlan);
+					}}
+				/>
+			)}
 
 			{/* ========================================================= */}
 			{/*  PRICE NOTES TICKER                                        */}
@@ -307,7 +492,7 @@ export default function PricingPage() {
 			{/* ========================================================= */}
 			{/*  CALCULATOR                                                */}
 			{/* ========================================================= */}
-			<div className="w-full pb-16 md:pb-28 px-4 sm:px-5 md:px-10">
+			<div id="calculate" className="w-full pb-16 md:pb-28 px-4 sm:px-5 md:px-10 scroll-mt-24">
 				<div
 					className="mx-auto w-full max-w-[1520px] rounded-[12px] p-5 sm:p-7 md:p-10 lg:p-[48px] md:min-h-[900px] flex flex-col justify-center"
 					style={{ background: 'rgba(26, 45, 66, 0.44)' }}
@@ -347,7 +532,7 @@ export default function PricingPage() {
 												min={1}
 												max={500}
 												value={users}
-												onChange={(e) => setUsers(Number(e.target.value))}
+												onChange={(e) => setUserCount(Number(e.target.value))}
 												className="pricing-user-slider w-full cursor-pointer"
 												style={{
 													background: `linear-gradient(to right, #407E70 0%, #407E70 ${userPct}%, #1E293B ${userPct}%, #1E293B 100%)`,
@@ -363,7 +548,30 @@ export default function PricingPage() {
 											className="shrink-0 w-[64px] h-[64px] sm:w-[76px] sm:h-[76px] rounded-[10px] border flex items-center justify-center"
 											style={{ background: 'rgba(14,43,79,0.5)', borderColor: 'rgba(206,229,237,0.32)' }}
 										>
-											<span className="text-[24px] sm:text-[28px] font-ubuntu-medium text-white tabular-nums leading-none">{users}</span>
+											<input
+												type="number"
+												min={1}
+												max={500}
+												value={usersDraft}
+												onChange={(e) => {
+													const raw = e.target.value;
+													setUsersDraft(raw);
+													if (raw === '') return;
+													const n = Number(raw);
+													if (!Number.isNaN(n)) setUsers(Math.min(500, Math.max(1, Math.round(n))));
+												}}
+												onBlur={() => {
+													const n = Number(usersDraft);
+													setUserCount(Number.isNaN(n) ? users : n);
+												}}
+												onKeyDown={(e) => {
+													if (e.key === 'Enter') {
+														(e.target as HTMLInputElement).blur();
+													}
+												}}
+												className="w-full h-full bg-transparent border-none outline-none text-center text-[22px] sm:text-[28px] font-ubuntu-medium text-white tabular-nums leading-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+												aria-label="Type number of users"
+											/>
 										</div>
 									</div>
 								</div>
@@ -372,29 +580,94 @@ export default function PricingPage() {
 
 						{/* Right summary */}
 						<div className="w-full flex flex-col h-full px-5 py-7 sm:px-7 sm:py-8 md:px-9 md:py-9" style={{ background: '#0E2B4F', borderRadius: 20 }}>
-							<div className="flex items-center gap-2 mb-7 sm:mb-9">
+							<div ref={planPickerRef} className="relative flex items-center gap-2 mb-7 sm:mb-9">
 								<p className="text-[12px] font-ubuntu-medium tracking-[0.12em] uppercase" style={{ color: '#5DBE9D' }}>
 									Plan: {estimate.plan.name}
 								</p>
-								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#5DBE9D" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-									<path d="M12 20h9" />
-									<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-								</svg>
+								<button
+									type="button"
+									onClick={() => setPlanPickerOpen((o) => !o)}
+									className="inline-flex items-center justify-center bg-transparent border-none p-0 cursor-pointer"
+									aria-label="Change plan"
+									aria-expanded={planPickerOpen}
+								>
+									<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#5DBE9D" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+										<path d="M12 20h9" />
+										<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+									</svg>
+								</button>
+								{planPickerOpen && (
+									<div
+										className="absolute left-0 top-full mt-2 z-20 min-w-[160px] rounded-[10px] border py-1.5 shadow-xl"
+										style={{ background: '#0A1F38', borderColor: 'rgba(206,229,237,0.2)' }}
+									>
+										{calculablePlans.map((plan) => (
+											<button
+												key={plan.id}
+												type="button"
+												onClick={() => {
+													setSelectedPlanId(plan.id);
+													setPlanPickerOpen(false);
+												}}
+												className={`w-full text-left px-3.5 py-2 text-[13px] font-ubuntu-regular border-none cursor-pointer bg-transparent hover:bg-white/5 ${
+													plan.id === selectedPlanId ? 'text-[#5DBE9D]' : 'text-white/85'
+												}`}
+											>
+												{plan.name}
+											</button>
+										))}
+									</div>
+								)}
 							</div>
 
-							<div className="mb-7 sm:mb-9">
+							<div className="mb-6 sm:mb-7">
 								<p className="text-[28px] sm:text-[34px] font-ubuntu-bold text-white leading-none mb-2">
 									{users} <span className="text-[20px] sm:text-[24px] font-ubuntu-bold">Users</span>
 								</p>
 								<p className="text-[13px] font-ubuntu-regular text-[#8FA3B5]">Selected Number of Users</p>
 							</div>
 
-							<div className="mb-7 sm:mb-9">
+							<div className="mb-5 sm:mb-6">
 								<p className="text-[36px] sm:text-[46px] font-ubuntu-bold text-white leading-none mb-2">{displayPrice}</p>
 								<p className="text-[13px] font-ubuntu-regular text-[#8FA3B5]">Cost per user per month</p>
 							</div>
 
 							<div className="h-px w-full mb-5 bg-white/25" />
+
+							{/* Calculation breakdown */}
+							<div className="mb-6 sm:mb-7 flex flex-col gap-2.5">
+								<p className="text-[12px] font-ubuntu-medium tracking-[0.08em] uppercase text-[#5DBE9D] mb-1">Breakdown</p>
+								{estimate.plan.id === 'access' ? (
+									<p className="text-[13px] font-ubuntu-regular text-[#8FA3B5] leading-relaxed">
+										Access is free for up to 10 users. No per-user charge on this plan.
+									</p>
+								) : (
+									<>
+										{estimate.fixedFee > 0 && (
+											<div className="flex items-start justify-between gap-3 text-[13px] font-ubuntu-regular">
+												<span className="text-[#8FA3B5]">
+													{estimate.plan.name} fixed fee
+												</span>
+												<span className="text-white tabular-nums shrink-0">{formatNaira(estimate.fixedFee)}</span>
+											</div>
+										)}
+										<div className="flex items-start justify-between gap-3 text-[13px] font-ubuntu-regular">
+											<span className="text-[#8FA3B5]">
+												{users} user{users === 1 ? '' : 's'} × {formatNaira(estimate.perUser)}
+											</span>
+											<span className="text-white tabular-nums shrink-0">{formatNaira(estimate.seatsCost)}</span>
+										</div>
+										<div className="h-px w-full my-1 bg-white/15" />
+										<div className="flex items-start justify-between gap-3">
+											<span className="text-[14px] font-ubuntu-medium text-white">Monthly total</span>
+											<span className="text-[18px] sm:text-[20px] font-ubuntu-bold text-white tabular-nums leading-none shrink-0">
+												{formatNaira(estimate.total)}
+											</span>
+										</div>
+										<p className="text-[11px] font-ubuntu-regular text-[#8FA3B5]/80">Before VAT</p>
+									</>
+								)}
+							</div>
 
 							<p className="text-[13px] font-ubuntu-regular leading-relaxed text-[#8FA3B5] mb-8">
 								Residents and staff never pay. Setup is currently free.
@@ -531,94 +804,7 @@ export default function PricingPage() {
 			{/* ========================================================= */}
 			{/*  ADD-ONS                                                   */}
 			{/* ========================================================= */}
-			<Section id="addons" className="pb-20 md:pb-28 scroll-mt-24">
-				<div className="mb-8 md:mb-10 max-w-3xl">
-					<p className="text-[14px] md:text-[15px] font-ubuntu-regular mb-3" style={{ color: '#3E7673' }}>
-						Your security setup shouldn&apos;t be limited.
-					</p>
-					<h2 className="text-[28px] md:text-[40px] font-ubuntu-bold leading-[1.2] text-white">
-						Pay only for what you need.
-					</h2>
-				</div>
-
-				<div className="grid grid-cols-1 lg:grid-cols-2 gap-5 md:gap-6 items-stretch">
-					{/* Incident Summary */}
-					<div className="rounded-[16px] sm:rounded-[20px] overflow-hidden bg-[#F6FAFC] flex flex-col min-h-[400px] sm:min-h-[480px] md:min-h-[560px]">
-						<div className="px-5 pt-6 sm:px-8 sm:pt-8 md:px-10 md:pt-10">
-							<p className="text-[13px] font-ubuntu-medium mb-2" style={{ color: ORANGE }}>
-								AI Tool
-							</p>
-							<h3 className="text-[24px] sm:text-[26px] md:text-[32px] font-ubuntu-bold text-[#0A1628] leading-tight mb-3">
-								Incident Summary Report
-							</h3>
-							<p className="text-[#6B7C8F] font-ubuntu-regular text-[14px] md:text-[15px] leading-relaxed max-w-md">
-								See unusual patterns, understand user behavior, and uncover hidden insights all from your dashboard.
-							</p>
-						</div>
-						<div className="flex-1 flex items-end justify-center px-3 pb-2 sm:px-4 md:px-6">
-							<img
-								src={images.incidentSummaryIllust}
-								alt="Incident Summary Report illustration"
-								className="w-full max-w-[460px] object-contain object-bottom"
-							/>
-						</div>
-					</div>
-
-					{/* AI Marketplace */}
-					<div
-						className="rounded-[16px] sm:rounded-[20px] overflow-hidden px-5 py-7 sm:px-8 sm:py-9 md:px-12 md:py-12 flex flex-col min-h-0 sm:min-h-[480px] md:min-h-[560px]"
-						style={{ background: '#E46A45' }}
-					>
-						<p className="text-[15px] md:text-[16px] font-ubuntu-medium text-white mb-3">
-							Smarter security, on demand.
-						</p>
-						<h3 className="text-[28px] sm:text-[32px] md:text-[40px] font-ubuntu-bold text-white leading-[1.15] mb-4">
-							AI Marketplace
-						</h3>
-						<p className="text-white font-ubuntu-regular text-[15px] md:text-[16px] leading-[1.55] mb-6 sm:mb-8 max-w-[440px]">
-							Need one AI tool without upgrading your whole plan? Buy it on its own from the in-app AI Marketplace. Available on every plan, including the free one.
-						</p>
-
-						<div className="flex flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-3 sm:gap-y-3 mb-8 sm:mb-10">
-							{[
-								'Incident Summary Report',
-								'Anomaly Detection',
-								'Access Volume Prediction',
-								'Temporary Anomaly Detection',
-								'Exploratory Data Analysis',
-							].map((item) => (
-								<span
-									key={item}
-									className="inline-flex items-center rounded-full border border-white px-3 py-2 sm:px-4 sm:py-2.5 text-[12px] sm:text-[13px] md:text-[14px] font-ubuntu-medium text-white"
-								>
-									{item}
-								</span>
-							))}
-							<span className="inline-flex items-center text-[13px] md:text-[14px] font-ubuntu-medium text-white">
-								+ more
-							</span>
-						</div>
-
-						<p className="text-white font-ubuntu-regular text-[13px] md:text-[14px] mb-5 mt-auto">
-							Each tool is priced separately. See prices in the app.
-						</p>
-
-						<button
-							type="button"
-							onClick={open}
-							className="w-full sm:w-auto self-stretch sm:self-start rounded-[12px] px-14 sm:px-16 md:px-[72px] min-w-0 sm:min-w-[280px] h-[52px] sm:h-[56px] md:h-[60px] font-ubuntu-medium text-[15px] text-white transition-opacity hover:opacity-90 cursor-pointer inline-flex items-center justify-center gap-3 border-none"
-							style={{ background: '#1B3E54' }}
-						>
-							Book a demo
-							<span className="inline-flex items-center justify-center w-7 h-7 rounded-full border border-white/70">
-								<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-									<path d="M7 17 17 7M7 7h10v10" />
-								</svg>
-							</span>
-						</button>
-					</div>
-				</div>
-			</Section>
+			<MarketplaceSection />
 
 			{/* ========================================================= */}
 			{/*  HOW BILLING WORKS                                         */}
@@ -634,44 +820,35 @@ export default function PricingPage() {
 				</div>
 
 				<div className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)] gap-5 md:gap-6 items-start lg:items-stretch">
-					{/* Left column — formula grows so bottoms align with the right list */}
-					<div className="flex flex-col gap-5 md:gap-6 h-full">
-						{/* Formula card */}
-						<div
-							className="rounded-[20px] sm:rounded-[24px] px-5 pt-6 pb-4 sm:px-7 sm:pt-7 md:px-8 md:pt-8 md:pb-5 flex flex-col overflow-hidden flex-1 basis-0 min-h-[220px] sm:min-h-[260px]"
-							style={{ background: '#3D7A6E' }}
-						>
-							<p className="text-white font-ubuntu-medium text-[15px] sm:text-[16px] md:text-[18px] leading-snug max-w-[280px]">
+					{/* Formula card */}
+					<div
+						className="rounded-[20px] sm:rounded-[24px] px-5 py-7 sm:px-8 sm:py-8 md:px-10 md:py-10 flex flex-col justify-between overflow-hidden h-full min-h-[320px] lg:min-h-0"
+						style={{ background: '#3D7A6E' }}
+					>
+						<div className="flex flex-col items-start gap-3">
+							<p className="text-white font-ubuntu-medium text-[15px] sm:text-[16px] md:text-[18px] leading-snug max-w-[300px]">
 								Number of users × Per-user rate +
 								<br />
 								The plan&apos;s fixed fee
 							</p>
-							<p className="text-white font-ubuntu-bold text-[20px] sm:text-[22px] md:text-[26px] mt-2 mb-4">= Monthly bill</p>
-							<div className="mt-auto flex justify-center items-end flex-1 min-h-0">
-								<img src={images.calculatorIllust} alt="" className="w-full max-w-[280px] sm:max-w-[320px] max-h-full object-contain object-bottom" aria-hidden />
-							</div>
+							<p className="text-white font-ubuntu-bold text-[22px] sm:text-[24px] md:text-[28px] leading-none">= Monthly bill</p>
+							<a
+								href="#calculate"
+								className="inline-flex items-center gap-1.5 text-white font-ubuntu-medium text-[14px] md:text-[15px] underline underline-offset-4 decoration-white/55 hover:decoration-white transition-colors mt-1"
+							>
+								See how the numbers work
+								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+									<path d="M7 17 17 7M7 7h10v10" />
+								</svg>
+							</a>
 						</div>
-
-						{/* Example pricing card — content height only */}
-						<div className="rounded-[20px] sm:rounded-[24px] px-5 py-6 sm:px-7 sm:py-7 md:px-8 md:py-8 shrink-0" style={{ background: '#152F3E' }}>
-							<p className="text-white font-ubuntu-semibold text-[16px] md:text-[17px] mb-2">See how the numbers work</p>
-							<p className="text-white/65 font-ubuntu-regular text-[13px] md:text-[14px] leading-relaxed mb-6">
-								Example: Community with 75 members. Your community pays for its users.
-							</p>
-							<div className="h-px w-full mb-5" style={{ background: 'rgba(255,255,255,0.12)' }} />
-							<div className="grid grid-cols-3 gap-2 sm:gap-4">
-								{[
-									{ plan: 'Watch', price: '₦47,250' },
-									{ plan: 'Sentinel', price: '₦54,750' },
-									{ plan: 'Command', price: '₦62,750' },
-								].map((tier) => (
-									<div key={tier.plan} className="min-w-0">
-										<p className="text-white/55 font-ubuntu-regular text-[11px] sm:text-[12px] md:text-[13px] mb-1.5 truncate">{tier.plan}</p>
-										<p className="text-white font-ubuntu-semibold text-[13px] sm:text-[15px] md:text-[16px] leading-none mb-1 tabular-nums">{tier.price}</p>
-										<p className="text-white/55 font-ubuntu-regular text-[11px] sm:text-[12px] leading-none">/ month</p>
-									</div>
-								))}
-							</div>
+						<div className="flex justify-center items-center flex-1 w-full py-4 sm:py-6 min-h-[220px]">
+							<img
+								src={images.calculatorIllust}
+								alt=""
+								className="w-full max-w-[360px] sm:max-w-[420px] md:max-w-[480px] object-contain scale-110 origin-center"
+								aria-hidden
+							/>
 						</div>
 					</div>
 
@@ -825,6 +1002,146 @@ export default function PricingPage() {
 }
 
 /* ------------------------------------------------------------------ */
+/*  AI Marketplace                                                      */
+/* ------------------------------------------------------------------ */
+const MARKETPLACE_TOOLS = [
+	{
+		id: 'incident-summary',
+		label: 'Incident Summary Report',
+		title: 'Incident Summary Report',
+		description: 'See unusual patterns, understand user behavior, and uncover hidden insights all from your dashboard.',
+		image: images.incidentSummaryIllust,
+		fullCard: false,
+	},
+	{
+		id: 'anomaly-detection',
+		label: 'Anomaly Detection',
+		title: 'Anomaly Detection',
+		description: 'See unusual patterns, understand user behavior, and uncover hidden insights all from your dashboard.',
+		image: images.anomalyDetectionIllust,
+		fullCard: true,
+	},
+	{
+		id: 'access-volume',
+		label: 'Access Volume Prediction',
+		title: 'Access Volume Prediction',
+		description: 'See unusual patterns, understand user behavior, and uncover hidden insights all from your dashboard.',
+		image: images.accessVolumePredictionIllust,
+		fullCard: true,
+	},
+	{
+		id: 'temporary-anomaly',
+		label: 'Temporary Anomaly Detection',
+		title: 'Temporary Anomaly Detection',
+		description: 'See unusual patterns, understand user behavior, and uncover hidden insights all from your dashboard.',
+		image: images.temporaryAnomalyDetectionIllust,
+		fullCard: true,
+	},
+	{
+		id: 'exploratory-data',
+		label: 'Exploratory Data Analysis',
+		title: 'Exploratory Data Analysis',
+		description: 'See unusual patterns, understand user behavior, and uncover hidden insights all from your dashboard.',
+		image: images.exploratoryDataAnalysisIllust,
+		fullCard: true,
+	},
+] as const;
+
+function MarketplaceSection() {
+	const router = useRouter();
+	const [activeId, setActiveId] = useState<string>(MARKETPLACE_TOOLS[0].id);
+	const active = MARKETPLACE_TOOLS.find((t) => t.id === activeId) ?? MARKETPLACE_TOOLS[0];
+
+	return (
+		<Section id="addons" className="pb-20 md:pb-28 scroll-mt-24">
+			<div className="mb-8 md:mb-10 max-w-3xl">
+				<p className="text-[14px] md:text-[15px] font-ubuntu-regular mb-3" style={{ color: '#3E7673' }}>
+					Your security setup shouldn&apos;t be limited.
+				</p>
+				<h2 className="text-[28px] md:text-[40px] font-ubuntu-bold leading-[1.2] text-white">
+					Pay only for what you need.
+				</h2>
+			</div>
+
+			<div className="grid grid-cols-1 lg:grid-cols-2 gap-5 md:gap-6 items-stretch">
+				{/* Preview card — updates with selected pill */}
+				<div className="rounded-[16px] sm:rounded-[20px] overflow-hidden bg-[#F6FAFC] flex flex-col min-h-[400px] sm:min-h-[480px] md:min-h-[560px]">
+					{active.fullCard ? (
+						<img src={active.image} alt={active.title} className="w-full h-full flex-1 object-cover object-top" />
+					) : (
+						<>
+							<div className="px-5 pt-6 sm:px-8 sm:pt-8 md:px-10 md:pt-10">
+								<p className="text-[13px] font-ubuntu-medium mb-2" style={{ color: ORANGE }}>
+									AI Tool
+								</p>
+								<h3 className="text-[24px] sm:text-[26px] md:text-[32px] font-ubuntu-bold text-[#0A1628] leading-tight mb-3">
+									{active.title}
+								</h3>
+								<p className="text-[#6B7C8F] font-ubuntu-regular text-[14px] md:text-[15px] leading-relaxed max-w-md">
+									{active.description}
+								</p>
+							</div>
+							<div className="flex-1 flex items-end justify-center px-3 pb-2 sm:px-4 md:px-6">
+								<img src={active.image} alt={active.title} className="w-full max-w-[460px] object-contain object-bottom" />
+							</div>
+						</>
+					)}
+				</div>
+
+				{/* AI Marketplace */}
+				<div
+					className="rounded-[16px] sm:rounded-[20px] overflow-hidden px-5 py-7 sm:px-8 sm:py-9 md:px-12 md:py-12 flex flex-col min-h-0 sm:min-h-[480px] md:min-h-[560px]"
+					style={{ background: '#E46A45' }}
+				>
+					<p className="text-[15px] md:text-[16px] font-ubuntu-medium text-white mb-3">Smarter security, on demand.</p>
+					<h3 className="text-[28px] sm:text-[32px] md:text-[40px] font-ubuntu-bold text-white leading-[1.15] mb-4">AI Marketplace</h3>
+					<p className="text-white font-ubuntu-regular text-[15px] md:text-[16px] leading-[1.55] mb-6 sm:mb-8 max-w-[440px]">
+						Need one AI tool without upgrading your whole plan? Buy it on its own from the in-app AI Marketplace. Available on every plan, including the free one.
+					</p>
+
+					<div className="flex flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-3 sm:gap-y-3 mb-8 sm:mb-10">
+						{MARKETPLACE_TOOLS.map((tool) => {
+							const isActive = tool.id === activeId;
+							return (
+								<button
+									key={tool.id}
+									type="button"
+									onClick={() => setActiveId(tool.id)}
+									aria-pressed={isActive}
+									className={`inline-flex items-center rounded-full border px-3 py-2 sm:px-4 sm:py-2.5 text-[12px] sm:text-[13px] md:text-[14px] font-ubuntu-medium cursor-pointer transition-colors ${
+										isActive ? 'bg-white text-[#E46A45] border-white' : 'bg-transparent text-white border-white hover:bg-white/10'
+									}`}
+								>
+									{tool.label}
+								</button>
+							);
+						})}
+					</div>
+
+					<p className="text-white font-ubuntu-regular text-[13px] md:text-[14px] mb-5 mt-auto">
+						Each tool is priced separately. See prices in the app.
+					</p>
+
+					<button
+						type="button"
+						onClick={() => router.push('/contact?reason=Request%20a%20Demo')}
+						className="w-full sm:w-auto self-stretch sm:self-start rounded-[12px] px-14 sm:px-16 md:px-[72px] min-w-0 sm:min-w-[280px] h-[52px] sm:h-[56px] md:h-[60px] font-ubuntu-medium text-[15px] text-white transition-opacity hover:opacity-90 cursor-pointer inline-flex items-center justify-center gap-3 border-none"
+						style={{ background: '#1B3E54' }}
+					>
+						Book a demo
+						<span className="inline-flex items-center justify-center w-7 h-7 rounded-full border border-white/70">
+							<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+								<path d="M7 17 17 7M7 7h10v10" />
+							</svg>
+						</span>
+					</button>
+				</div>
+			</div>
+		</Section>
+	);
+}
+
+/* ------------------------------------------------------------------ */
 /*  Price notes ticker                                                  */
 /* ------------------------------------------------------------------ */
 const TICKER_PHRASES = ['Residents never pay', 'All prices are in Nigerian naira and exclude VAT.'] as const;
@@ -851,9 +1168,170 @@ function PriceTicker() {
 }
 
 /* ------------------------------------------------------------------ */
+/*  Feature check icons                                                 */
+/* ------------------------------------------------------------------ */
+function FeatureCheckCircle() {
+	return <img src="/icons/check.svg" alt="" className="shrink-0 mt-0.5 w-5 h-5 object-contain" aria-hidden />;
+}
+
+function FeatureCheckSquare({ checked }: { checked: boolean }) {
+	return (
+		<span
+			className="shrink-0 mt-0.5 inline-flex items-center justify-center w-[15px] h-[15px] rounded-[3px] border border-white/90 bg-transparent"
+			aria-hidden
+		>
+			{checked && (
+				<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+					<path d="m5 13 4 4L19 7" />
+				</svg>
+			)}
+		</span>
+	);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Features overlay (View Features)                                    */
+/* ------------------------------------------------------------------ */
+function FeaturesOverlay({ plan, onClose, onCta }: { plan: Plan; onClose: () => void; onCta: () => void }) {
+	const btnBg = plan.popular ? ORANGE : LP.accent;
+	const btnColor = plan.popular ? '#FFFFFF' : LP.dark;
+	const [checkedMap, setCheckedMap] = useState<Record<string, boolean>>(() =>
+		Object.fromEntries(plan.features.map((f) => [f.label, !!f.checked])),
+	);
+
+	const toggleFeature = (label: string) => {
+		setCheckedMap((prev) => ({ ...prev, [label]: !prev[label] }));
+	};
+
+	return (
+		<div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-label={`${plan.name} features`}>
+			<button type="button" className="absolute inset-0 bg-black/75 border-none cursor-pointer" aria-label="Close" onClick={onClose} />
+			{/* Outer shell: badge lives here so overflow scroll on the card can't clip it */}
+			<div className={`relative z-[1] w-full max-w-[360px] ${plan.popular ? 'pt-4' : ''}`}>
+				{plan.popular && (
+					<span
+						className="absolute top-0 right-5 z-20 flex items-center justify-center text-[12px] leading-none font-ubuntu-regular text-white whitespace-nowrap px-4 h-9 pointer-events-none"
+						style={{ background: ORANGE, borderRadius: 14 }}
+					>
+						Most Popular
+					</span>
+				)}
+				<div
+					className="relative max-h-[min(88vh,820px)] rounded-[24px] border flex flex-col shadow-2xl overflow-hidden"
+					style={{
+						background: '#323335',
+						borderColor: plan.popular ? ORANGE : 'rgba(255,255,255,0.12)',
+					}}
+				>
+					{/* Scrollable body */}
+					<div className="flex-1 min-h-0 overflow-y-auto px-5 pt-7 sm:px-6 sm:pt-8">
+						<div className={plan.popular ? 'pr-28' : ''}>
+							<h3 className="text-[26px] font-ubuntu-regular text-white mb-1 leading-tight">{plan.name}</h3>
+							<p className="text-[13px] font-ubuntu-regular text-white/50">{plan.subtitle}</p>
+						</div>
+
+						<div className="relative mt-5 mb-7">
+							<div className="h-px w-full" style={{ background: ORANGE, opacity: 0.55 }} />
+							<div
+								className="absolute left-1/2 top-0 -translate-x-1/2 w-[28%] min-w-[72px] max-w-[100px] h-2 rounded-b-[5px]"
+								style={{ background: ORANGE }}
+								aria-hidden
+							/>
+						</div>
+
+						<div className="text-center mb-7">
+							{plan.showFrom && <p className="text-[10px] font-ubuntu-regular tracking-[0.14em] uppercase text-white/40 mb-1.5">From</p>}
+							<p className="text-[40px] font-ubuntu-regular text-white leading-none mb-2">{plan.price}</p>
+							{plan.overlayDetail ? (
+								<p className="text-[13px] font-ubuntu-regular" style={{ color: ORANGE }}>
+									{plan.overlayDetail}
+								</p>
+							) : plan.detailMuted ? (
+								<p className="text-[13px] font-ubuntu-regular leading-snug">
+									<span className="text-white">{plan.detail}</span>
+									<br />
+									<span style={{ color: ORANGE }}>{plan.detailMuted}</span>
+								</p>
+							) : (
+								<p className="text-[13px] font-ubuntu-regular" style={{ color: ORANGE }}>
+									{plan.detail}
+								</p>
+							)}
+						</div>
+
+						<button
+							type="button"
+							onClick={onClose}
+							className="inline-flex items-center gap-1.5 text-[13px] font-ubuntu-regular text-white/65 hover:text-white transition-colors mb-4 self-start bg-transparent border-none p-0 cursor-pointer"
+						>
+							View Features
+							<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+								<path d="m18 15-6-6-6 6" />
+							</svg>
+						</button>
+
+						<ul className="flex flex-col gap-3 pb-4 list-none m-0 p-0">
+							{plan.features.map((feat) => {
+								const isChecked = plan.custom ? !!checkedMap[feat.label] : true;
+								if (plan.custom) {
+									return (
+										<li key={feat.label}>
+											<button
+												type="button"
+												onClick={() => toggleFeature(feat.label)}
+												className="w-full flex items-start gap-2.5 text-left bg-transparent border-none p-0 cursor-pointer"
+												aria-pressed={isChecked}
+											>
+												<FeatureCheckSquare checked={isChecked} />
+												<span className={`text-[13px] font-ubuntu-regular leading-snug ${isChecked ? 'text-white/80' : 'text-white/50'}`}>
+													{feat.label}
+												</span>
+											</button>
+										</li>
+									);
+								}
+								return (
+									<li key={feat.label} className="flex items-start gap-2.5">
+										<FeatureCheckCircle />
+										<span className="text-[13px] font-ubuntu-regular leading-snug text-white/80">{feat.label}</span>
+									</li>
+								);
+							})}
+						</ul>
+
+						{plan.footnote && (
+							<p className="text-[12px] font-ubuntu-regular italic pb-2" style={{ color: ORANGE }}>
+								{plan.footnote}
+							</p>
+						)}
+					</div>
+
+					{/* CTA always pinned at bottom of the card */}
+					<div className="shrink-0 px-5 pb-6 pt-3 sm:px-6 sm:pb-7" style={{ background: '#323335' }}>
+						<button
+							type="button"
+							onClick={onCta}
+							className="w-full rounded-2xl px-5 py-3.5 font-ubuntu-regular text-sm transition-opacity hover:opacity-90 cursor-pointer flex items-center justify-center gap-2 border-none"
+							style={{ background: btnBg, color: btnColor }}
+						>
+							{plan.cta}
+							<span className="inline-flex items-center justify-center w-6 h-6 rounded-full border" style={{ borderColor: plan.popular ? 'rgba(255,255,255,0.45)' : 'rgba(4,22,45,0.35)' }}>
+								<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+									<path d="M7 17 17 7M7 7h10v10" />
+								</svg>
+							</span>
+						</button>
+					</div>
+				</div>
+			</div>
+		</div>
+	);
+}
+
+/* ------------------------------------------------------------------ */
 /*  Plan card                                                           */
 /* ------------------------------------------------------------------ */
-function PlanCard({ plan, onCta }: { plan: Plan; onCta: () => void }) {
+function PlanCard({ plan, onCta, onViewFeatures }: { plan: Plan; onCta: () => void; onViewFeatures: () => void }) {
 	const btnBg = plan.popular ? ORANGE : LP.accent;
 	const btnColor = plan.popular ? '#FFFFFF' : LP.dark;
 
@@ -909,12 +1387,16 @@ function PlanCard({ plan, onCta }: { plan: Plan; onCta: () => void }) {
 			</div>
 
 			{/* View features */}
-			<a href="#compare" className="inline-flex items-center gap-1.5 text-sm font-ubuntu-regular text-white/70 hover:text-white transition-colors mb-5 self-start">
+			<button
+				type="button"
+				onClick={onViewFeatures}
+				className="inline-flex items-center gap-1.5 text-sm font-ubuntu-regular text-white/70 hover:text-white transition-colors mb-5 self-start bg-transparent border-none p-0 cursor-pointer"
+			>
 				View Features
 				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
 					<path d="m9 18 6-6-6-6" />
 				</svg>
-			</a>
+			</button>
 
 			{/* CTA */}
 			<button
