@@ -17,7 +17,19 @@ const P2 = 'color-mix(in srgb, #000000 20%, #E5F6FF)';
 /* ------------------------------------------------------------------ */
 /*  Plans                                                               */
 /* ------------------------------------------------------------------ */
-type PlanFeature = { label: string; checked?: boolean };
+type PlanFeature = {
+	label: string;
+	checked?: boolean;
+	/** Rate-card key for Custom selections. */
+	key?: string;
+	kind?: 'service' | 'ai';
+	/** Naira amount from the rate card. */
+	price?: number;
+	locked?: boolean;
+	/** AI features in the same group are mutually exclusive by tier. */
+	tierGroup?: 'incident_report_summary' | 'access_anomaly_detection';
+	tier?: 1 | 2 | 3;
+};
 
 type Plan = {
 	id: string;
@@ -146,30 +158,53 @@ const plans: Plan[] = [
 		detail: 'for multi-site or special needs',
 		cta: 'Select your features',
 		custom: true,
-		footnote: 'Fixed fee charged once per organisation, not per user.',
+		footnote: 'Administrative fee (₦70/seat) is always included. AI tools are billed flat monthly. Prices exclude VAT.',
 		features: [
-			{ label: 'Personal access codes for residents or staff', checked: true },
-			{ label: 'Guest codes', checked: false },
-			{ label: 'Households or departments', checked: true },
-			{ label: 'ID checks', checked: true },
-			{ label: '14-day access history', checked: false },
-			{ label: 'Saved guest contacts', checked: false },
-			{ label: 'Incident reporting and review', checked: true },
-			{ label: 'Broadcasts and announcements', checked: true },
-			{ label: '30-day access history', checked: true },
-			{ label: 'Advanced code controls: schedule codes ahead, set date and time-of-day windows, freeze or extend a code', checked: true },
-			{ label: 'AI anomaly detection: flags unusual access and rates how serious it is', checked: true },
-			{ label: 'Incident statistics', checked: true },
-			{ label: '6-month access history', checked: true },
-			{ label: 'Written AI reports explaining each flagged anomaly', checked: true },
-			{ label: 'Written incident summaries', checked: true },
-			{ label: 'Time-pattern detection, like a sudden rise in late-night entries', checked: true },
-			{ label: 'Real-time security alerts', checked: false },
-			{ label: 'Priority support', checked: false },
-			{ label: '1-year access history', checked: false },
-			{ label: 'Choose exactly the features you need', checked: false },
-			{ label: 'Priced from the same rate card', checked: false },
-			{ label: 'Built for developers, facility managers and multi-site clients', checked: false },
+			{ key: 'personal_access_codes', label: 'Personal access codes for residents or staff', locked: true, checked: true },
+			{ key: 'guest_management', label: 'Guest codes', kind: 'service', price: 70, locked: true, checked: true },
+			{ key: 'households_departments', label: 'Households or departments', locked: true, checked: true },
+			{ key: 'id_checks', label: 'ID checks', locked: true, checked: true },
+			{ key: 'extended_historical_record', label: 'Extended Historical Records', kind: 'service', price: 70, checked: true },
+			{ key: 'saved_guest_contacts', label: 'Saved guest contacts', checked: false },
+			{ key: 'incident_report', label: 'Incident reporting and review', kind: 'service', price: 140, checked: true },
+			{ key: 'admin_broadcast', label: 'Broadcasts and announcements', kind: 'service', price: 140, checked: true },
+			{
+				key: 'advanced_code_management',
+				label: 'Advanced code controls: schedule codes ahead, set date and time-of-day windows, freeze or extend a code',
+				kind: 'service',
+				price: 140,
+				checked: true,
+			},
+			{
+				key: 'access_anomaly_detection_tier_1',
+				label: 'AI anomaly detection: flags unusual access and rates how serious it is',
+				kind: 'ai',
+				price: 5000,
+				tierGroup: 'access_anomaly_detection',
+				tier: 1,
+				checked: false,
+			},
+			{ key: 'incident_statistics', label: 'Incident statistics', checked: true },
+			{
+				key: 'access_anomaly_detection_tier_2',
+				label: 'Written AI reports explaining each flagged anomaly',
+				kind: 'ai',
+				price: 6500,
+				tierGroup: 'access_anomaly_detection',
+				tier: 2,
+				checked: true,
+			},
+			{
+				key: 'incident_report_summary_tier_1',
+				label: 'Written incident summaries',
+				kind: 'ai',
+				price: 2500,
+				tierGroup: 'incident_report_summary',
+				tier: 1,
+				checked: true,
+			},
+			{ key: 'time_pattern_detection', label: 'Time-pattern detection, like a sudden rise in late-night entries', checked: true },
+			{ key: 'real_time_security_alerts', label: 'Real-time security alerts', checked: false },
 		],
 	},
 ];
@@ -315,11 +350,71 @@ function CellValue({ value }: { value: Cell }) {
 }
 
 const PER_USER = 630;
+/** Always included on Custom, not shown as a selectable option. */
+const CUSTOM_ADMIN_FEE = 70;
+const customPlan = plans.find((p) => p.id === 'custom')!;
+const customFeatureByKey = Object.fromEntries(
+	customPlan.features.filter((f) => f.key).map((f) => [f.key!, f]),
+);
+const defaultCustomFeatures = Object.fromEntries(
+	customPlan.features.filter((f) => f.key).map((f) => [f.key!, !!f.checked || !!f.locked]),
+);
 
-const calculablePlans = plans.filter((p) => !p.custom);
+const calculablePlans = plans;
 
-function estimateForPlan(plan: Plan, users: number): { plan: Plan; perUser: number; fixedFee: number; seatsCost: number; total: number } {
+/**
+ * Custom rate card:
+ * service_total = (admin fee + selected service prices) × seats
+ * ai_total = sum(selected AI prices)
+ * subtotal = service_total + ai_total
+ */
+function estimateCustomFromFeatures(checkedMap: Record<string, boolean>, users: number) {
+	const selectedKeys = Object.entries(checkedMap)
+		.filter(([, on]) => on)
+		.map(([key]) => key);
+
+	const selectedServices = selectedKeys.reduce((sum, key) => {
+		const feat = customFeatureByKey[key];
+		if (!feat || feat.kind !== 'service') return sum;
+		return sum + (feat.price ?? 0);
+	}, 0);
+
+	const servicePerSeat = CUSTOM_ADMIN_FEE + selectedServices;
+
+	const aiTotal = selectedKeys.reduce((sum, key) => {
+		const feat = customFeatureByKey[key];
+		if (!feat || feat.kind !== 'ai') return sum;
+		return sum + (feat.price ?? 0);
+	}, 0);
+
+	const seatsCost = servicePerSeat * users;
+	return {
+		perUser: servicePerSeat,
+		adminFee: CUSTOM_ADMIN_FEE,
+		selectedServices,
+		fixedFee: aiTotal,
+		seatsCost,
+		total: seatsCost + aiTotal,
+	};
+}
+
+function estimateForPlan(
+	plan: Plan,
+	users: number,
+	customFeatures: Record<string, boolean> = defaultCustomFeatures,
+): {
+	plan: Plan;
+	perUser: number;
+	fixedFee: number;
+	seatsCost: number;
+	total: number;
+	adminFee?: number;
+	selectedServices?: number;
+} {
 	if (plan.id === 'access') return { plan, perUser: 0, fixedFee: 0, seatsCost: 0, total: 0 };
+	if (plan.id === 'custom') {
+		return { plan, ...estimateCustomFromFeatures(customFeatures, users) };
+	}
 	if (plan.id === 'watch') {
 		const seatsCost = users * PER_USER;
 		return { plan, perUser: PER_USER, fixedFee: 0, seatsCost, total: seatsCost };
@@ -352,6 +447,7 @@ export default function PricingPage() {
 	const [users, setUsers] = useState(10);
 	const [usersDraft, setUsersDraft] = useState('10');
 	const [selectedPlanId, setSelectedPlanId] = useState('access');
+	const [customFeatures, setCustomFeatures] = useState<Record<string, boolean>>(defaultCustomFeatures);
 	const [planPickerOpen, setPlanPickerOpen] = useState(false);
 	const [openFaq, setOpenFaq] = useState<number | null>(0);
 	const [featuresPlanId, setFeaturesPlanId] = useState<string | null>(null);
@@ -361,13 +457,17 @@ export default function PricingPage() {
 		() => calculablePlans.find((p) => p.id === selectedPlanId) ?? calculablePlans[0],
 		[selectedPlanId],
 	);
-	const estimate = useMemo(() => estimateForPlan(selectedPlan, users), [selectedPlan, users]);
+	const maxUsers = selectedPlanId === 'access' ? 10 : 500;
+	const estimate = useMemo(
+		() => estimateForPlan(selectedPlan, users, customFeatures),
+		[selectedPlan, users, customFeatures],
+	);
 	const displayPrice = estimate.perUser === 0 ? 'FREE' : formatNaira(estimate.perUser);
-	const userPct = ((users - 1) / (500 - 1)) * 100;
+	const userPct = ((users - 1) / (maxUsers - 1)) * 100;
 	const featuresPlan = plans.find((p) => p.id === featuresPlanId) ?? null;
 
 	const setUserCount = (value: number) => {
-		const next = Math.min(500, Math.max(1, Math.round(value)));
+		const next = Math.min(maxUsers, Math.max(1, Math.round(value)));
 		setUsers(next);
 		setUsersDraft(String(next));
 	};
@@ -375,6 +475,13 @@ export default function PricingPage() {
 	useEffect(() => {
 		document.title = 'Pricing — GatePass';
 	}, []);
+
+	useEffect(() => {
+		if (selectedPlanId === 'access' && users > 10) {
+			setUsers(10);
+			setUsersDraft('10');
+		}
+	}, [selectedPlanId, users]);
 
 	useEffect(() => {
 		if (!featuresPlanId) return;
@@ -422,7 +529,7 @@ export default function PricingPage() {
 
 	const handlePlanCta = (plan: Plan) => {
 		if (plan.custom) {
-			handleCta(plan);
+			setFeaturesPlanId(plan.id);
 			return;
 		}
 		setSelectedPlanId(plan.id);
@@ -475,11 +582,26 @@ export default function PricingPage() {
 
 			{featuresPlan && (
 				<FeaturesOverlay
+					key={featuresPlan.id}
 					plan={featuresPlan}
+					initialCheckedMap={featuresPlan.custom ? customFeatures : undefined}
 					onClose={() => setFeaturesPlanId(null)}
-					onCta={() => {
+					onCta={(checkedMap) => {
 						setFeaturesPlanId(null);
-						handlePlanCta(featuresPlan);
+						if (featuresPlan.custom) {
+							setCustomFeatures({
+								...(checkedMap ?? defaultCustomFeatures),
+								personal_access_codes: true,
+								guest_management: true,
+								households_departments: true,
+								id_checks: true,
+							});
+							setSelectedPlanId('custom');
+						} else {
+							setSelectedPlanId(featuresPlan.id);
+						}
+						setPlanPickerOpen(false);
+						scrollToCalculator();
 					}}
 				/>
 			)}
@@ -530,7 +652,7 @@ export default function PricingPage() {
 											<input
 												type="range"
 												min={1}
-												max={500}
+												max={maxUsers}
 												value={users}
 												onChange={(e) => setUserCount(Number(e.target.value))}
 												className="pricing-user-slider w-full cursor-pointer"
@@ -541,7 +663,7 @@ export default function PricingPage() {
 											/>
 											<div className="flex justify-between mt-3">
 												<span className="text-[10px] font-ubuntu-medium tracking-[0.08em] uppercase text-[#8FA3B5]">1 User</span>
-												<span className="text-[10px] font-ubuntu-medium tracking-[0.08em] uppercase text-[#8FA3B5]">500 Users</span>
+												<span className="text-[10px] font-ubuntu-medium tracking-[0.08em] uppercase text-[#8FA3B5]">{maxUsers} Users</span>
 											</div>
 										</div>
 										<div
@@ -551,14 +673,14 @@ export default function PricingPage() {
 											<input
 												type="number"
 												min={1}
-												max={500}
+												max={maxUsers}
 												value={usersDraft}
 												onChange={(e) => {
 													const raw = e.target.value;
 													setUsersDraft(raw);
 													if (raw === '') return;
 													const n = Number(raw);
-													if (!Number.isNaN(n)) setUsers(Math.min(500, Math.max(1, Math.round(n))));
+													if (!Number.isNaN(n)) setUsers(Math.min(maxUsers, Math.max(1, Math.round(n))));
 												}}
 												onBlur={() => {
 													const n = Number(usersDraft);
@@ -641,13 +763,44 @@ export default function PricingPage() {
 									<p className="text-[13px] font-ubuntu-regular text-[#8FA3B5] leading-relaxed">
 										Access is free for up to 10 users. No per-user charge on this plan.
 									</p>
+								) : estimate.plan.id === 'custom' ? (
+									<>
+										<div className="flex items-start justify-between gap-3 text-[13px] font-ubuntu-regular">
+											<span className="text-[#8FA3B5]">Administrative fee (per user)</span>
+											<span className="text-white tabular-nums shrink-0">{formatNaira(estimate.adminFee ?? CUSTOM_ADMIN_FEE)}</span>
+										</div>
+										{(estimate.selectedServices ?? 0) > 0 && (
+											<div className="flex items-start justify-between gap-3 text-[13px] font-ubuntu-regular">
+												<span className="text-[#8FA3B5]">Selected services (per user)</span>
+												<span className="text-white tabular-nums shrink-0">{formatNaira(estimate.selectedServices ?? 0)}</span>
+											</div>
+										)}
+										<div className="flex items-start justify-between gap-3 text-[13px] font-ubuntu-regular">
+											<span className="text-[#8FA3B5]">
+												{users} user{users === 1 ? '' : 's'} × {formatNaira(estimate.perUser)}
+											</span>
+											<span className="text-white tabular-nums shrink-0">{formatNaira(estimate.seatsCost)}</span>
+										</div>
+										{estimate.fixedFee > 0 && (
+											<div className="flex items-start justify-between gap-3 text-[13px] font-ubuntu-regular">
+												<span className="text-[#8FA3B5]">AI tools (monthly)</span>
+												<span className="text-white tabular-nums shrink-0">{formatNaira(estimate.fixedFee)}</span>
+											</div>
+										)}
+										<div className="h-px w-full my-1 bg-white/15" />
+										<div className="flex items-start justify-between gap-3">
+											<span className="text-[14px] font-ubuntu-medium text-white">Monthly total</span>
+											<span className="text-[18px] sm:text-[20px] font-ubuntu-bold text-white tabular-nums leading-none shrink-0">
+												{formatNaira(estimate.total)}
+											</span>
+										</div>
+										<p className="text-[11px] font-ubuntu-regular text-[#8FA3B5]/80">Before VAT</p>
+									</>
 								) : (
 									<>
 										{estimate.fixedFee > 0 && (
 											<div className="flex items-start justify-between gap-3 text-[13px] font-ubuntu-regular">
-												<span className="text-[#8FA3B5]">
-													{estimate.plan.name} fixed fee
-												</span>
+												<span className="text-[#8FA3B5]">{estimate.plan.name} fixed fee</span>
 												<span className="text-white tabular-nums shrink-0">{formatNaira(estimate.fixedFee)}</span>
 											</div>
 										)}
@@ -985,7 +1138,7 @@ export default function PricingPage() {
 					</p>
 					<button
 						type="button"
-						onClick={open}
+						onClick={() => router.push('/contact?reason=Request%20a%20Demo')}
 						className="w-full sm:w-auto rounded-[12px] px-14 sm:px-16 md:px-20 min-w-[220px] sm:min-w-[260px] h-[52px] md:h-[56px] bg-[#F4F7F9] text-[#04162D] font-ubuntu-medium text-[14px] md:text-[15px] hover:bg-white transition-colors cursor-pointer border-none inline-flex items-center justify-center gap-2.5"
 					>
 						Book A Demo
@@ -1192,15 +1345,48 @@ function FeatureCheckSquare({ checked }: { checked: boolean }) {
 /* ------------------------------------------------------------------ */
 /*  Features overlay (View Features)                                    */
 /* ------------------------------------------------------------------ */
-function FeaturesOverlay({ plan, onClose, onCta }: { plan: Plan; onClose: () => void; onCta: () => void }) {
+function FeaturesOverlay({
+	plan,
+	initialCheckedMap,
+	onClose,
+	onCta,
+}: {
+	plan: Plan;
+	initialCheckedMap?: Record<string, boolean>;
+	onClose: () => void;
+	onCta: (checkedMap?: Record<string, boolean>) => void;
+}) {
 	const btnBg = plan.popular ? ORANGE : LP.accent;
 	const btnColor = plan.popular ? '#FFFFFF' : LP.dark;
-	const [checkedMap, setCheckedMap] = useState<Record<string, boolean>>(() =>
-		Object.fromEntries(plan.features.map((f) => [f.label, !!f.checked])),
-	);
+	const ctaLabel = plan.custom ? 'Calculate Total Cost' : plan.cta;
+	const [checkedMap, setCheckedMap] = useState<Record<string, boolean>>(() => {
+		if (plan.custom) {
+			return (
+				initialCheckedMap ??
+				Object.fromEntries(plan.features.filter((f) => f.key).map((f) => [f.key!, !!f.checked || !!f.locked]))
+			);
+		}
+		return Object.fromEntries(plan.features.map((f) => [f.label, !!f.checked]));
+	});
 
-	const toggleFeature = (label: string) => {
-		setCheckedMap((prev) => ({ ...prev, [label]: !prev[label] }));
+	const toggleCustomFeature = (feat: PlanFeature) => {
+		if (!feat.key || feat.locked) return;
+		setCheckedMap((prev) => {
+			const next = { ...prev };
+			const turningOn = !prev[feat.key!];
+
+			if (feat.kind === 'ai' && feat.tierGroup && turningOn) {
+				for (const other of plan.features) {
+					if (other.key && other.tierGroup === feat.tierGroup) {
+						next[other.key] = other.key === feat.key;
+					}
+				}
+				return next;
+			}
+
+			next[feat.key!] = turningOn;
+			return next;
+		});
 	};
 
 	return (
@@ -1272,13 +1458,22 @@ function FeaturesOverlay({ plan, onClose, onCta }: { plan: Plan; onClose: () => 
 
 						<ul className="flex flex-col gap-3 pb-4 list-none m-0 p-0">
 							{plan.features.map((feat) => {
-								const isChecked = plan.custom ? !!checkedMap[feat.label] : true;
 								if (plan.custom) {
+									const featureKey = feat.key ?? feat.label;
+									const isChecked = !!checkedMap[featureKey];
+									if (feat.locked) {
+										return (
+											<li key={featureKey} className="flex items-start gap-2.5 opacity-90">
+												<FeatureCheckSquare checked />
+												<span className="text-[13px] font-ubuntu-regular leading-snug text-white/80">{feat.label}</span>
+											</li>
+										);
+									}
 									return (
-										<li key={feat.label}>
+										<li key={featureKey}>
 											<button
 												type="button"
-												onClick={() => toggleFeature(feat.label)}
+												onClick={() => toggleCustomFeature(feat)}
 												className="w-full flex items-start gap-2.5 text-left bg-transparent border-none p-0 cursor-pointer"
 												aria-pressed={isChecked}
 											>
@@ -1310,11 +1505,11 @@ function FeaturesOverlay({ plan, onClose, onCta }: { plan: Plan; onClose: () => 
 					<div className="shrink-0 px-5 pb-6 pt-3 sm:px-6 sm:pb-7" style={{ background: '#323335' }}>
 						<button
 							type="button"
-							onClick={onCta}
+							onClick={() => onCta(plan.custom ? checkedMap : undefined)}
 							className="w-full rounded-2xl px-5 py-3.5 font-ubuntu-regular text-sm transition-opacity hover:opacity-90 cursor-pointer flex items-center justify-center gap-2 border-none"
 							style={{ background: btnBg, color: btnColor }}
 						>
-							{plan.cta}
+							{ctaLabel}
 							<span className="inline-flex items-center justify-center w-6 h-6 rounded-full border" style={{ borderColor: plan.popular ? 'rgba(255,255,255,0.45)' : 'rgba(4,22,45,0.35)' }}>
 								<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
 									<path d="M7 17 17 7M7 7h10v10" />
