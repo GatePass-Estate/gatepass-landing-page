@@ -23,27 +23,41 @@ export default function AboutPage() {
 			image: images.fingerImage,
 			content: (
 				<>
-					We are committed to securing the future of real estate and corporate infrastructure. By integrating cutting-edge software with physical security protocols, we ensure that your space remains what it was always meant to be: <b className="italic">Secure, Private, and Welcoming.</b>
+					<p>
+						We believe managing access to a property should be simple, secure, and accountable. GatePass helps properties and communities move beyond paper logbooks and manual visitor checks with a platform that connects residents, visitors, security teams, and property managers.
+					</p>
+					<p className="mt-4">
+						From verifying visitors to keeping records of access activity, GatePass gives property managers better visibility and helps create safer, more organised environments.
+					</p>
 				</>
 			),
 		},
 		{
 			label: 'How We Work',
-			image: images.fingerImage,
+			image: images.howWeWork,
 			content: (
 				<>
-					GatePass leverages cloud-native architecture to sync residents and security in real time. Access begins with a host-initiated digital handshake. Requests are processed via high-speed caching, allowing millisecond validation at the gate. This proactive, zero-trust model replaces
-					slow, manual gatekeeping with instant, pre-verified entry.
+					<p>GatePass brings everyone involved in managing a property together on one platform.</p>
+					<p className="mt-4">
+						Residents can register visitors and generate access passes before they arrive. At the gate, security teams verify visitor and resident passes, while access activity is recorded digitally. Property managers can oversee access activity, manage users, review incident reports, and share
+						important announcements.
+					</p>
+					<p className="mt-4">With optional AI-powered tools, GatePass can also help identify unusual access patterns and provide insights that support better security decisions.</p>
 				</>
 			),
 		},
 		{
-			label: 'Need to get started?',
-			image: images.fingerImage,
+			label: 'Need to Get Started?',
+			image: images.needToGetStarted,
 			content: (
 				<>
-					Our technical team provides custom deployments, including database configuration, staff training, and mobile rollout. We offer end-to-end onboarding tailored to your facility&apos;s specific needs. To modernize your perimeter or schedule a live demonstration of our AI-driven
-					dashboard, contact our architects via email or our official web portal.
+					<p>
+						Getting started with GatePass is straightforward. Our team works with you to configure the platform, set up management accounts, onboard security teams, and help residents and other users get started.
+					</p>
+					<p className="mt-4">
+						Whether you&apos;re looking to replace a manual logbook or improve how your property manages access and security, we can help you make the transition.
+					</p>
+					<p className="mt-4">Contact our team to schedule a demonstration and see how GatePass can work for your property.</p>
 				</>
 			),
 		},
@@ -154,8 +168,8 @@ export default function AboutPage() {
 						))}
 					</div>
 
-					<div className="rounded-2xl overflow-hidden flex-1 order-2 md:order-1">
-						<img src={tabs[activeTab].image} alt="" style={{ width: '100%', height: 300, objectFit: 'cover' }} />
+					<div className="flex-1 order-2 md:order-1">
+						<img src={tabs[activeTab].image} alt="" className="w-full h-[220px] md:h-[300px] object-contain" />
 					</div>
 
 					<div className="flex-1 md:mt-10 order-1">

@@ -34,12 +34,11 @@ const Navbar = () => {
 	const links = [
 		{ label: 'Home', path: '/' },
 		{ label: 'About', path: '/about' },
+		{ label: 'Pricing', path: '/pricing' },
 		{ label: 'Contact', path: '/contact' },
 	];
-	const allLinks = [...links, { label: 'Terms of Use', path: '/terms' }, { label: 'Privacy Policy', path: '/privacy' }];
-
 	return (
-		<nav className="w-full z-50 relative" style={{ background: LP.dark }}>
+		<nav className="w-full z-50 sticky top-0" style={{ background: LP.dark }}>
 			<div className="max-w-7xl mx-auto px-6 md:px-12 py-2 md:py-4 flex items-center justify-between">
 				<Link href="/">
 					<img src={images.gatepassWhiteLogo} alt="GatePass" className="-ml-6 cursor-pointer object-contain" style={{ width: 180, height: 'auto' }} />
@@ -117,6 +116,7 @@ const Footer = () => {
 						{[
 							{ label: 'Home', path: '/' },
 							{ label: 'About Us', path: '/about' },
+							{ label: 'Pricing', path: '/pricing' },
 							{ label: 'Contact', path: '/contact' },
 						].map((l) => (
 							<Link key={l.path} href={l.path} className="text-white hover:text-white text-sm font-inter-medium transition-colors">
@@ -133,6 +133,9 @@ const Footer = () => {
 							</Link>
 							<Link href="/about" className="text-white text-base font-inter-light transition-colors text-left">
 								About Us
+							</Link>
+							<Link href="/pricing" className="text-white text-base font-inter-light transition-colors text-left">
+								Pricing
 							</Link>
 							<Link href="/contact" className="text-white text-base font-inter-light transition-colors text-left">
 								Contact
@@ -207,9 +210,9 @@ const Footer = () => {
 /* ------------------------------------------------------------------ */
 export default function LandingLayout({ children }: { children: ReactNode }) {
 	return (
-		<div className="w-full min-h-screen flex flex-col overflow-hidden" style={{ backgroundColor: LP.dark }}>
+		<div className="w-full min-h-screen flex flex-col" style={{ backgroundColor: LP.dark }}>
 			<Navbar />
-			<main className="flex-1">{children}</main>
+			<main className="flex-1 overflow-x-hidden">{children}</main>
 			<Footer />
 		</div>
 	);

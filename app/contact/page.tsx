@@ -1,7 +1,19 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import LandingLayout, { LP } from '@/components/LandingLayout';
+
+const CONTACT_REASONS = [
+	'General Inquiry',
+	'Request a Demo',
+	'Integration & Onboarding',
+	'Bug Report',
+	'Feature Request / Feedback',
+	'Partnership Opportunity',
+	'Career / Hiring',
+	'Other',
+] as const;
 
 /* ------------------------------------------------------------------ */
 /*  Reusable input                                                       */
@@ -58,6 +70,15 @@ const TextArea = ({ placeholder, value, onChange, className = '', rows = 6, disa
 /*  Main page                                                             */
 /* ------------------------------------------------------------------ */
 export default function ContactPage() {
+	return (
+		<Suspense fallback={null}>
+			<ContactForm />
+		</Suspense>
+	);
+}
+
+function ContactForm() {
+	const searchParams = useSearchParams();
 	const [name, setName] = useState('');
 	const [email, setEmail] = useState('');
 	const [reason, setReason] = useState('');
@@ -68,6 +89,13 @@ export default function ContactPage() {
 	useEffect(() => {
 		document.title = 'Contact Us — GatePass';
 	}, []);
+
+	useEffect(() => {
+		const fromQuery = searchParams.get('reason');
+		if (!fromQuery) return;
+		const match = CONTACT_REASONS.find((r) => r.toLowerCase() === fromQuery.toLowerCase());
+		if (match) setReason(match);
+	}, [searchParams]);
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
@@ -147,30 +175,11 @@ export default function ContactPage() {
 							<option value="" disabled className="text-gray-500 bg-white">
 								Select a reason
 							</option>
-							<option value="General Inquiry" className="text-gray-900 bg-white">
-								General Inquiry
-							</option>
-							<option value="Request a Demo" className="text-gray-900 bg-white">
-								Request a Demo
-							</option>
-							<option value="Integration & Onboarding" className="text-gray-900 bg-white">
-								Integration & Onboarding
-							</option>
-							<option value="Bug Report" className="text-gray-900 bg-white">
-								Bug Report
-							</option>
-							<option value="Feature Request / Feedback" className="text-gray-900 bg-white">
-								Feature Request / Feedback
-							</option>
-							<option value="Partnership Opportunity" className="text-gray-900 bg-white">
-								Partnership Opportunity
-							</option>
-							<option value="Career / Hiring" className="text-gray-900 bg-white">
-								Career / Hiring
-							</option>
-							<option value="Other" className="text-gray-900 bg-white">
-								Other
-							</option>
+							{CONTACT_REASONS.map((option) => (
+								<option key={option} value={option} className="text-gray-900 bg-white">
+									{option}
+								</option>
+							))}
 						</select>
 						<svg className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-white" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
 							<polyline points="6 9 12 15 18 9" />

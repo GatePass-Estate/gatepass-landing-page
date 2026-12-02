@@ -34,7 +34,6 @@ const whoWeAreItems = [
 /* ------------------------------------------------------------------ */
 export default function LandingPage() {
 	const { open } = useModal();
-	const [heroHeight, setHeroHeight] = useState('86vh');
 	const [activeWhoIndex, setActiveWhoIndex] = useState(0);
 	const [isTransitioning, setIsTransitioning] = useState(true);
 	const [timerReset, setTimerReset] = useState(0);
@@ -46,7 +45,6 @@ export default function LandingPage() {
 
 	useEffect(() => {
 		document.title = 'GatePass — Smarter Access. Safer Spaces.';
-		setHeroHeight(`${window.innerHeight * 0.86}px`);
 	}, []);
 
 	useEffect(() => {
@@ -69,7 +67,7 @@ export default function LandingPage() {
 			{/* ========================================================= */}
 			{/*  HERO                                                     */}
 			{/* ========================================================= */}
-			<div className="hero-section-image relative w-full" style={{ height: heroHeight }}>
+			<div className="hero-section-image relative w-full h-[86vh]">
 				<img src={images.heroImage} alt="Hero" className="absolute inset-0 w-full h-full object-cover" />
 				<Section className="py-16 md:py-24 h-full">
 					<div className="h-full">
