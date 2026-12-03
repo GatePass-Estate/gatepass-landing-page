@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import LandingLayout, { LP as C } from '@/components/LandingLayout';
 import { BodyText, PillButton, RoundedButton, Section, SectionHeading, WhyCard } from '@/components/HomeComponents';
 import images from '@/lib/images';
@@ -34,6 +35,7 @@ const whoWeAreItems = [
 /* ------------------------------------------------------------------ */
 export default function LandingPage() {
 	const { open } = useModal();
+	const router = useRouter();
 	const [activeWhoIndex, setActiveWhoIndex] = useState(0);
 	const [isTransitioning, setIsTransitioning] = useState(true);
 	const [timerReset, setTimerReset] = useState(0);
@@ -44,7 +46,7 @@ export default function LandingPage() {
 	const isDraggingRef = useRef(false);
 
 	useEffect(() => {
-		document.title = 'GatePass — Smarter Access. Safer Spaces.';
+		document.title = 'GatePass | Smarter Access. Safer Spaces.';
 	}, []);
 
 	useEffect(() => {
@@ -84,7 +86,12 @@ export default function LandingPage() {
 								GatePass is an AI-driven access automation and management platform designed to secure estates, buildings, and facilities while intelligently detecting anomalies, preventing incidents, and simplifying operations.
 							</BodyText>
 							<div className="hidden md:flex justify-center md:justify-start">
-								<RoundedButton onPress={open} icon={icons.rightLink}>
+								<RoundedButton
+									onPress={() =>
+										router.push('/contact?reason=Integration%20%26%20Onboarding&topic=Guest%20contacts')
+									}
+									icon={icons.rightLink}
+								>
 									Get Started
 								</RoundedButton>
 							</div>

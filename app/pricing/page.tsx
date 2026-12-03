@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import LandingLayout, { LP } from '@/components/LandingLayout';
 import { Section } from '@/components/HomeComponents';
-import { useModal } from '@/components/ModalContext';
 import images from '@/lib/images';
 
 /* ------------------------------------------------------------------ */
@@ -39,6 +38,8 @@ type Plan = {
 	showFrom?: boolean;
 	detail: string;
 	detailMuted?: string;
+	/** Fixed monthly organisation fee shown under the uniform ₦630 line. */
+	plusFee?: string;
 	/** Shown under price in the features overlay (Watch uses a single orange line). */
 	overlayDetail?: string;
 	footnote?: string;
@@ -49,6 +50,37 @@ type Plan = {
 	features: PlanFeature[];
 };
 
+/** Access (free) baseline — always included on every plan. */
+const FREE_FEATURES: PlanFeature[] = [
+	{ label: "Visitor's Access Code" },
+	{ label: "Resident's Access Code" },
+	{ label: 'Recent Historical Records, 14 days' },
+	{ label: 'Household/Department Management' },
+	{ label: 'KYC Identity Verification' },
+	{ label: 'Self Registration' },
+];
+
+const WATCH_FEATURES: PlanFeature[] = [
+	...FREE_FEATURES,
+	{ label: 'Extended Historical Records' },
+	{ label: 'Guest and Subordinate Management' },
+	{ label: 'Incident Reporting and Review' },
+	{ label: 'Broadcasts and Announcements' },
+	{ label: 'Advanced Code Management' },
+];
+
+const SENTINEL_FEATURES: PlanFeature[] = [
+	...WATCH_FEATURES,
+	{ label: 'Access Code Anomaly Scan' },
+	{ label: 'Incident Report Summary and Insights' },
+];
+
+const COMMAND_FEATURES: PlanFeature[] = [
+	...SENTINEL_FEATURES,
+	{ label: 'Anomaly Scan Results In-house AI Review' },
+	{ label: 'Incident Report In-house AI Review' },
+];
+
 const plans: Plan[] = [
 	{
 		id: 'access',
@@ -58,13 +90,7 @@ const plans: Plan[] = [
 		detail: 'Up to 10 users',
 		cta: 'Calculate Total Cost',
 		monthly: 0,
-		features: [
-			{ label: 'Personal access codes for residents or staff' },
-			{ label: 'Guest codes' },
-			{ label: 'Households or departments' },
-			{ label: 'ID checks' },
-			{ label: '14-day access history' },
-		],
+		features: FREE_FEATURES,
 	},
 	{
 		id: 'watch',
@@ -72,83 +98,39 @@ const plans: Plan[] = [
 		subtitle: 'Run your gate properly',
 		price: '₦630',
 		showFrom: true,
-		detail: '+ ₦630 per user',
-		detailMuted: 'per month',
+		detail: 'per user, per month',
 		overlayDetail: 'per user, per month',
 		cta: 'Calculate Total Cost',
 		monthly: 630,
-		features: [
-			{ label: 'Personal access codes for residents or staff' },
-			{ label: 'Guest codes' },
-			{ label: 'Households or departments' },
-			{ label: 'ID checks' },
-			{ label: '14-day access history' },
-			{ label: 'Saved guest contacts' },
-			{ label: 'Incident reporting and review' },
-			{ label: 'Broadcasts and announcements' },
-			{ label: '3-month access history' },
-			{ label: 'Advanced code controls: schedule codes ahead, set date and time-of-day windows, freeze or extend a code' },
-		],
+		features: WATCH_FEATURES,
 	},
 	{
 		id: 'sentinel',
 		name: 'Sentinel',
 		subtitle: 'Spot trouble early',
-		price: '₦7,500',
+		price: '₦630',
 		showFrom: true,
-		detail: '+ ₦630 per user',
-		detailMuted: 'per month',
+		detail: 'per user, per month',
+		plusFee: '+ ₦7,500',
+		overlayDetail: 'per user, per month + ₦7,500',
 		cta: 'Calculate Total Cost',
 		popular: true,
 		monthly: 7500,
-		features: [
-			{ label: 'Personal access codes for residents or staff' },
-			{ label: 'Guest codes' },
-			{ label: 'Households or departments' },
-			{ label: 'ID checks' },
-			{ label: '14-day access history' },
-			{ label: 'Saved guest contacts' },
-			{ label: 'Incident reporting and review' },
-			{ label: 'Broadcasts and announcements' },
-			{ label: '3-month access history' },
-			{ label: 'Advanced code controls: schedule codes ahead, set date and time-of-day windows, freeze or extend a code' },
-			{ label: 'AI anomaly detection: flags unusual access and rates how serious it is' },
-			{ label: 'Incident statistics' },
-			{ label: '6-month access history' },
-		],
+		features: SENTINEL_FEATURES,
 	},
 	{
 		id: 'command',
 		name: 'Command',
 		subtitle: 'Full security intelligence',
-		price: '₦15,500',
+		price: '₦630',
 		showFrom: true,
-		detail: '+ ₦630 per user',
-		detailMuted: 'per month',
-		footnote: 'Fixed fee charged once per organisation, not per user.',
+		detail: 'per user, per month',
+		plusFee: '+ ₦15,500',
+		overlayDetail: 'per user, per month + ₦15,500',
+		footnote: 'Fixed fee is charged once per organisation, not per user. Prices exclude VAT (7.5%).',
 		cta: 'Calculate Total Cost',
 		monthly: 15500,
-		features: [
-			{ label: 'Personal access codes for residents or staff' },
-			{ label: 'Guest codes' },
-			{ label: 'Households or departments' },
-			{ label: 'ID checks' },
-			{ label: '14-day access history' },
-			{ label: 'Saved guest contacts' },
-			{ label: 'Incident reporting and review' },
-			{ label: 'Broadcasts and announcements' },
-			{ label: '3-month access history' },
-			{ label: 'Advanced code controls: schedule codes ahead, set date and time-of-day windows, freeze or extend a code' },
-			{ label: 'AI anomaly detection: flags unusual access and rates how serious it is' },
-			{ label: 'Incident statistics' },
-			{ label: '6-month access history' },
-			{ label: 'Written AI reports explaining each flagged anomaly' },
-			{ label: 'Written incident summaries' },
-			{ label: 'Time-pattern detection, like a sudden rise in late-night entries' },
-			{ label: 'Real-time security alerts' },
-			{ label: 'Priority support' },
-			{ label: '1-year access history' },
-		],
+		features: COMMAND_FEATURES,
 	},
 	{
 		id: 'custom',
@@ -158,53 +140,114 @@ const plans: Plan[] = [
 		detail: 'for multi-site or special needs',
 		cta: 'Select your features',
 		custom: true,
-		footnote: 'Administrative fee (₦70/seat) is always included. AI tools are billed flat monthly. Prices exclude VAT.',
+		footnote:
+			'Access features are always included. Service features are per seat. AI features are a flat monthly fee. Prices exclude VAT (7.5%).',
 		features: [
-			{ key: 'personal_access_codes', label: 'Personal access codes for residents or staff', locked: true, checked: true },
-			{ key: 'guest_management', label: 'Guest codes', kind: 'service', price: 70, locked: true, checked: true },
-			{ key: 'households_departments', label: 'Households or departments', locked: true, checked: true },
-			{ key: 'id_checks', label: 'ID checks', locked: true, checked: true },
-			{ key: 'extended_historical_record', label: 'Extended Historical Records', kind: 'service', price: 70, checked: true },
-			{ key: 'saved_guest_contacts', label: 'Saved guest contacts', checked: false },
-			{ key: 'incident_report', label: 'Incident reporting and review', kind: 'service', price: 140, checked: true },
-			{ key: 'admin_broadcast', label: 'Broadcasts and announcements', kind: 'service', price: 140, checked: true },
+			{ key: 'visitor_access_code', label: "Visitor's Access Code", locked: true, checked: true },
+			{ key: 'resident_access_code', label: "Resident's Access Code", locked: true, checked: true },
+			{
+				key: 'basic_historical_records',
+				label: 'Recent Historical Records, 14 days',
+				locked: true,
+				checked: true,
+			},
+			{
+				key: 'household_department_managmt',
+				label: 'Household/Department Management',
+				locked: true,
+				checked: true,
+			},
+			{ key: 'kyc_id_verification', label: 'KYC Identity Verification', locked: true, checked: true },
+			{ key: 'self_registration', label: 'Self Registration', locked: true, checked: true },
+			{
+				key: 'extended_historical_record',
+				label: 'Extended Historical Records',
+				kind: 'service',
+				price: 70,
+				checked: true,
+			},
+			{
+				key: 'guest_management',
+				label: 'Guest and Subordinate Management',
+				kind: 'service',
+				price: 70,
+				checked: true,
+			},
+			{
+				key: 'incident_report',
+				label: 'Incident Reporting and Review',
+				kind: 'service',
+				price: 140,
+				checked: true,
+			},
+			{
+				key: 'admin_broadcast',
+				label: 'Broadcasts and Announcements',
+				kind: 'service',
+				price: 140,
+				checked: true,
+			},
 			{
 				key: 'advanced_code_management',
-				label: 'Advanced code controls: schedule codes ahead, set date and time-of-day windows, freeze or extend a code',
+				label: 'Advanced Code Management',
 				kind: 'service',
 				price: 140,
 				checked: true,
 			},
 			{
 				key: 'access_anomaly_detection_tier_1',
-				label: 'AI anomaly detection: flags unusual access and rates how serious it is',
+				label: 'Access Code Anomaly Scan',
 				kind: 'ai',
 				price: 5000,
 				tierGroup: 'access_anomaly_detection',
 				tier: 1,
 				checked: false,
 			},
-			{ key: 'incident_statistics', label: 'Incident statistics', checked: true },
 			{
 				key: 'access_anomaly_detection_tier_2',
-				label: 'Written AI reports explaining each flagged anomaly',
+				label: 'Anomaly Scan Results In-house AI Review',
 				kind: 'ai',
-				price: 6500,
+				price: 4000,
 				tierGroup: 'access_anomaly_detection',
 				tier: 2,
-				checked: true,
+				checked: false,
+			},
+			{
+				key: 'access_anomaly_detection_tier_3',
+				label: 'Anomaly Scan Results Third-Party AI Review',
+				kind: 'ai',
+				price: 15000,
+				tierGroup: 'access_anomaly_detection',
+				tier: 3,
+				checked: false,
 			},
 			{
 				key: 'incident_report_summary_tier_1',
-				label: 'Written incident summaries',
+				label: 'Incident Report Summary and Insights',
 				kind: 'ai',
 				price: 2500,
 				tierGroup: 'incident_report_summary',
 				tier: 1,
-				checked: true,
+				checked: false,
 			},
-			{ key: 'time_pattern_detection', label: 'Time-pattern detection, like a sudden rise in late-night entries', checked: true },
-			{ key: 'real_time_security_alerts', label: 'Real-time security alerts', checked: false },
+			{
+				key: 'incident_report_summary_tier_2',
+				label: 'Incident Report In-house AI Review',
+				kind: 'ai',
+				price: 4000,
+				tierGroup: 'incident_report_summary',
+				tier: 2,
+				checked: false,
+			},
+			{
+				key: 'incident_report_summary_tier_3',
+				label: 'Incident Report Third-Party AI Review',
+				kind: 'ai',
+				price: 15000,
+				tierGroup: 'incident_report_summary',
+				tier: 3,
+				checked: false,
+			},
 		],
 	},
 ];
@@ -221,36 +264,34 @@ const compareColumns = ['Access', 'Watch', 'Sentinel', 'Command'];
 
 const compareGroups: CompareGroup[] = [
 	{
-		category: 'Features',
+		category: 'Access (Free)',
 		rows: [
-			{ feature: 'Personal access codes (renew monthly, photo shown at the gate)', values: [true, true, true, true] },
-			{ feature: 'Guest codes, shared by WhatsApp or any app', values: [true, true, true, true] },
-			{ feature: 'Households (estates) or departments (companies and schools)', values: [true, true, true, true] },
-			{ feature: 'ID checks before users go live', values: [true, true, true, true] },
-			{ feature: 'Access history', values: ['14 days', '3 months', '6 months', '1 year'] },
+			{ feature: "Visitor's Access Code", values: [true, true, true, true] },
+			{ feature: "Resident's Access Code", values: [true, true, true, true] },
+			{ feature: 'Recent Historical Records, 14 days', values: [true, true, true, true] },
+			{ feature: 'Household/Department Management', values: [true, true, true, true] },
+			{ feature: 'KYC Identity Verification', values: [true, true, true, true] },
+			{ feature: 'Self Registration', values: [true, true, true, true] },
 		],
 	},
 	{
-		category: 'Management',
+		category: 'Watch+',
 		rows: [
-			{ feature: 'Saved guest contacts', values: [false, true, true, true] },
-			{ feature: 'Advanced code controls (schedule ahead, date and time-of-day windows, freeze, extend)', values: [false, true, true, true] },
-			{ feature: 'Incident reporting and review (12 categories)', values: [false, true, true, true] },
-			{ feature: 'Broadcasts and announcements', values: [false, true, true, true] },
+			{ feature: 'Extended Historical Records', values: [false, true, true, true] },
+			{ feature: 'Guest and Subordinate Management', values: [false, true, true, true] },
+			{ feature: 'Incident Reporting and Review', values: [false, true, true, true] },
+			{ feature: 'Broadcasts and Announcements', values: [false, true, true, true] },
+			{ feature: 'Advanced Code Management', values: [false, true, true, true] },
 		],
 	},
 	{
 		category: 'AI Security',
 		rows: [
-			{ feature: 'Anomaly detection', values: [false, false, 'Flags', 'Flags + written report'] },
-			{ feature: 'Incident summary', values: [false, false, 'Statistics', 'Statistics'] },
-			{ feature: 'Time-pattern (temporal) anomaly detection', values: [false, false, false, true] },
-			{ feature: 'Real-time security alerts', values: [false, false, false, true] },
+			{ feature: 'Access Code Anomaly Scan', values: [false, false, true, true] },
+			{ feature: 'Incident Report Summary and Insights', values: [false, false, true, true] },
+			{ feature: 'Anomaly Scan Results In-house AI Review', values: [false, false, false, true] },
+			{ feature: 'Incident Report In-house AI Review', values: [false, false, false, true] },
 		],
-	},
-	{
-		category: 'Support',
-		rows: [{ feature: 'Priority support', values: [false, false, false, true] }],
 	},
 ];
 
@@ -275,15 +316,15 @@ const essentials = [
 const faqs = [
 	{
 		q: 'Do residents or staff pay anything?',
-		a: 'No. Only the estate, company or institution is billed. Residents, staff and guards use the app at no extra cost.',
+		a: 'No. Only the community is billed. Residents, staff and guards use the app at no extra cost.',
 	},
 	{
 		q: 'What counts as a user?',
-		a: 'Anyone with a GatePass login counts as a user — typically admins, residents, staff or guards registered on your organisation.',
+		a: 'Anyone with a GatePass login counts as a user, typically admins, residents, staff or guards registered on your organisation.',
 	},
 	{
 		q: 'Is there a setup fee?',
-		a: 'Setup is currently free. You only pay for your plan and any AI tools you choose from the Marketplace.',
+		a: 'Setup is currently free. You only pay for your plan and any AI tools you choose from the Marketplace. Prices exclude VAT (7.5%).',
 	},
 	{
 		q: 'What do I get on the free plan?',
@@ -291,7 +332,7 @@ const faqs = [
 	},
 	{
 		q: 'Why do Sentinel and Command have a fixed fee?',
-		a: 'The fixed fee covers the plan tier and included capacity. You then pay the per-user rate for each active seat on top.',
+		a: 'Every paid plan starts at ₦630 per user per month. Sentinel adds ₦7,500 and Command adds ₦15,500 for the included AI capacity on that tier.',
 	},
 	{
 		q: 'Can I add users in the middle of the month?',
@@ -303,7 +344,7 @@ const faqs = [
 	},
 	{
 		q: 'Can I buy just one AI feature?',
-		a: 'Yes. Buy single AI features from the in-app AI Marketplace when you need them, on any plan including the free one.',
+		a: 'Yes. Buy single AI features from the in-app AI Marketplace when you need them, on any plan including the free one. Tier two requires tier one; tier three is always standalone.',
 	},
 	{
 		q: 'Can I choose only the features I need?',
@@ -327,7 +368,7 @@ const faqs = [
 	},
 	{
 		q: 'Do prices include VAT?',
-		a: 'No. All prices are in Nigerian naira and exclude VAT.',
+		a: 'No. All prices are in Nigerian naira and exclude VAT (7.5%).',
 	},
 ];
 
@@ -360,13 +401,17 @@ const defaultCustomFeatures = Object.fromEntries(
 	customPlan.features.filter((f) => f.key).map((f) => [f.key!, !!f.checked || !!f.locked]),
 );
 
+const ONBOARDING_CONTACT_HREF =
+	'/contact?reason=Integration%20%26%20Onboarding&topic=Guest%20contacts';
+
 const calculablePlans = plans;
 
 /**
- * Custom rate card:
- * service_total = (admin fee + selected service prices) × seats
+ * Custom rate card (Louis):
+ * service_total = (admin fee + sum(selected service prices)) × seats
  * ai_total = sum(selected AI prices)
  * subtotal = service_total + ai_total
+ * VAT 7.5% is excluded from displayed totals.
  */
 function estimateCustomFromFeatures(checkedMap: Record<string, boolean>, users: number) {
 	const selectedKeys = Object.entries(checkedMap)
@@ -442,7 +487,6 @@ function formatNaira(amount: number) {
 /*  Page                                                                */
 /* ------------------------------------------------------------------ */
 export default function PricingPage() {
-	const { open } = useModal();
 	const router = useRouter();
 	const [users, setUsers] = useState(10);
 	const [usersDraft, setUsersDraft] = useState('10');
@@ -472,16 +516,26 @@ export default function PricingPage() {
 		setUsersDraft(String(next));
 	};
 
-	useEffect(() => {
-		document.title = 'Pricing — GatePass';
-	}, []);
-
-	useEffect(() => {
-		if (selectedPlanId === 'access' && users > 10) {
+	const selectPlan = (planId: string) => {
+		setSelectedPlanId(planId);
+		if (planId === 'access' && users > 10) {
 			setUsers(10);
 			setUsersDraft('10');
 		}
-	}, [selectedPlanId, users]);
+	};
+
+	useEffect(() => {
+		document.title = 'Pricing | GatePass';
+	}, []);
+
+	useEffect(() => {
+		const hash = window.location.hash.replace('#', '');
+		if (!hash) return;
+		const el = document.getElementById(hash);
+		if (el) {
+			requestAnimationFrame(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+		}
+	}, []);
 
 	useEffect(() => {
 		if (!featuresPlanId) return;
@@ -519,12 +573,8 @@ export default function PricingPage() {
 		document.getElementById('calculate')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 	};
 
-	const handleCta = (plan: Plan) => {
-		if (plan.custom) {
-			router.push('/contact');
-			return;
-		}
-		open();
+	const handleCta = () => {
+		router.push(ONBOARDING_CONTACT_HREF);
 	};
 
 	const handlePlanCta = (plan: Plan) => {
@@ -532,7 +582,7 @@ export default function PricingPage() {
 			setFeaturesPlanId(plan.id);
 			return;
 		}
-		setSelectedPlanId(plan.id);
+		selectPlan(plan.id);
 		setPlanPickerOpen(false);
 		scrollToCalculator();
 	};
@@ -548,7 +598,7 @@ export default function PricingPage() {
 						Simple plans that grow with your gate
 					</h1>
 					<p className="mx-auto text-base md:text-lg font-ubuntu-regular leading-relaxed md:whitespace-nowrap" style={{ color: P2 }}>
-						Pay per user, add AI tools when you need them. Residents and staff never pay.
+						Pay per user, add AI tools when you need them. Residents and staff use the app at no extra cost.
 					</p>
 				</div>
 
@@ -591,14 +641,16 @@ export default function PricingPage() {
 						if (featuresPlan.custom) {
 							setCustomFeatures({
 								...(checkedMap ?? defaultCustomFeatures),
-								personal_access_codes: true,
-								guest_management: true,
-								households_departments: true,
-								id_checks: true,
+								visitor_access_code: true,
+								resident_access_code: true,
+								basic_historical_records: true,
+								household_department_managmt: true,
+								kyc_id_verification: true,
+								self_registration: true,
 							});
-							setSelectedPlanId('custom');
+							selectPlan('custom');
 						} else {
-							setSelectedPlanId(featuresPlan.id);
+							selectPlan(featuresPlan.id);
 						}
 						setPlanPickerOpen(false);
 						scrollToCalculator();
@@ -624,7 +676,9 @@ export default function PricingPage() {
 						<div className="flex flex-col min-w-0">
 							<div className="mb-6 md:mb-9">
 								<h2 className="text-[24px] sm:text-[26px] md:text-[34px] font-ubuntu-regular text-white mb-3 leading-[1.25]">
-									Calculate Your GatePass Cost.
+									<a href="#calculate" className="text-inherit no-underline hover:underline decoration-white/40 underline-offset-4">
+										Calculate Your GatePass Cost.
+									</a>
 								</h2>
 								<p className="text-[14px] md:text-[15px] font-ubuntu-regular leading-[1.6] max-w-[480px]" style={{ color: '#8FA3B5' }}>
 									Tell us what you&apos;re setting up and how many users you have. We&apos;ll show you the monthly cost of each plan.
@@ -728,7 +782,7 @@ export default function PricingPage() {
 												key={plan.id}
 												type="button"
 												onClick={() => {
-													setSelectedPlanId(plan.id);
+													selectPlan(plan.id);
 													setPlanPickerOpen(false);
 												}}
 												className={`w-full text-left px-3.5 py-2 text-[13px] font-ubuntu-regular border-none cursor-pointer bg-transparent hover:bg-white/5 ${
@@ -794,7 +848,7 @@ export default function PricingPage() {
 												{formatNaira(estimate.total)}
 											</span>
 										</div>
-										<p className="text-[11px] font-ubuntu-regular text-[#8FA3B5]/80">Before VAT</p>
+										<p className="text-[11px] font-ubuntu-regular text-[#8FA3B5]/80">Before VAT (7.5%)</p>
 									</>
 								) : (
 									<>
@@ -817,20 +871,20 @@ export default function PricingPage() {
 												{formatNaira(estimate.total)}
 											</span>
 										</div>
-										<p className="text-[11px] font-ubuntu-regular text-[#8FA3B5]/80">Before VAT</p>
+										<p className="text-[11px] font-ubuntu-regular text-[#8FA3B5]/80">Before VAT (7.5%)</p>
 									</>
 								)}
 							</div>
 
 							<p className="text-[13px] font-ubuntu-regular leading-relaxed text-[#8FA3B5] mb-8">
-								Residents and staff never pay. Setup is currently free.
+								Residents and staff use the app at no extra cost.
 								<br />
-								Prices exclude VAT
+								Setup is currently free. Prices exclude VAT (7.5%).
 							</p>
 
 							<button
 								type="button"
-								onClick={() => handleCta(estimate.plan)}
+								onClick={handleCta}
 								className="mt-auto w-full rounded-[12px] px-5 py-3.5 font-ubuntu-medium text-[14px] text-white transition-opacity hover:opacity-90 cursor-pointer flex items-center justify-center gap-2 border-none"
 								style={{ background: '#E8744F' }}
 							>
@@ -1024,8 +1078,8 @@ export default function PricingPage() {
 								icon: images.billing.aiTools,
 							},
 							{
-								title: '04 Residents and staff never pay',
-								body: 'Only the organisation is billed. Setup is currently free, and payments are handled securely by Paystack.',
+								title: '04 Residents and staff at no extra cost',
+								body: 'Only the community is billed. Residents and staff use the app at no extra cost. Setup is currently free. Prices exclude VAT (7.5%).',
 								icon: images.billing.gift,
 							},
 							{
@@ -1063,7 +1117,7 @@ export default function PricingPage() {
 			{/* ========================================================= */}
 			{/*  FAQ                                                       */}
 			{/* ========================================================= */}
-			<Section className="pb-20 md:pb-28">
+			<Section id="faq" className="pb-20 md:pb-28 scroll-mt-24">
 				<div
 					className="max-w-[1060px] mx-auto rounded-[16px] sm:rounded-[20px] px-4 pt-8 pb-5 sm:px-6 sm:pt-10 sm:pb-6 md:px-14 md:pt-14 md:pb-8"
 					style={{ background: '#152233' }}
@@ -1073,7 +1127,9 @@ export default function PricingPage() {
 							Everything else you need to know.
 						</p>
 						<h2 className="text-[24px] sm:text-[28px] md:text-[40px] font-ubuntu-bold leading-tight text-white">
-							Frequently Asked Questions.
+							<a href="#faq" className="text-inherit no-underline hover:underline decoration-white/40 underline-offset-4">
+								Frequently Asked Questions.
+							</a>
 						</h2>
 					</div>
 
@@ -1157,53 +1213,63 @@ export default function PricingPage() {
 /* ------------------------------------------------------------------ */
 /*  AI Marketplace                                                      */
 /* ------------------------------------------------------------------ */
+const MARKETPLACE_TOOL_BLURB =
+	'See unusual patterns, understand user behavior, and uncover hidden insights all from your dashboard.';
+
 const MARKETPLACE_TOOLS = [
 	{
 		id: 'incident-summary',
-		label: 'Incident Summary Report',
+		label: 'Incident Report Summary',
 		title: 'Incident Summary Report',
-		description: 'See unusual patterns, understand user behavior, and uncover hidden insights all from your dashboard.',
+		description: MARKETPLACE_TOOL_BLURB,
 		image: images.incidentSummaryIllust,
-		fullCard: false,
 	},
 	{
 		id: 'anomaly-detection',
 		label: 'Anomaly Detection',
 		title: 'Anomaly Detection',
-		description: 'See unusual patterns, understand user behavior, and uncover hidden insights all from your dashboard.',
+		description: MARKETPLACE_TOOL_BLURB,
 		image: images.anomalyDetectionIllust,
-		fullCard: true,
 	},
 	{
 		id: 'access-volume',
 		label: 'Access Volume Prediction',
 		title: 'Access Volume Prediction',
-		description: 'See unusual patterns, understand user behavior, and uncover hidden insights all from your dashboard.',
+		description: MARKETPLACE_TOOL_BLURB,
 		image: images.accessVolumePredictionIllust,
-		fullCard: true,
 	},
 	{
 		id: 'temporary-anomaly',
-		label: 'Temporary Anomaly Detection',
-		title: 'Temporary Anomaly Detection',
-		description: 'See unusual patterns, understand user behavior, and uncover hidden insights all from your dashboard.',
+		label: 'Temporal Anomaly Detection',
+		title: 'Temporal Anomaly Detection',
+		description: MARKETPLACE_TOOL_BLURB,
 		image: images.temporaryAnomalyDetectionIllust,
-		fullCard: true,
 	},
 	{
 		id: 'exploratory-data',
 		label: 'Exploratory Data Analysis',
 		title: 'Exploratory Data Analysis',
-		description: 'See unusual patterns, understand user behavior, and uncover hidden insights all from your dashboard.',
+		description: MARKETPLACE_TOOL_BLURB,
 		image: images.exploratoryDataAnalysisIllust,
-		fullCard: true,
 	},
 ] as const;
 
+function marketplaceOffset(index: number, active: number, count: number) {
+	let delta = index - active;
+	if (delta > count / 2) delta -= count;
+	if (delta < -count / 2) delta += count;
+	return delta;
+}
+
 function MarketplaceSection() {
 	const router = useRouter();
-	const [activeId, setActiveId] = useState<string>(MARKETPLACE_TOOLS[0].id);
-	const active = MARKETPLACE_TOOLS.find((t) => t.id === activeId) ?? MARKETPLACE_TOOLS[0];
+	const [activeIndex, setActiveIndex] = useState(0);
+	const active = MARKETPLACE_TOOLS[activeIndex] ?? MARKETPLACE_TOOLS[0];
+	const count = MARKETPLACE_TOOLS.length;
+
+	const goTo = (index: number) => {
+		setActiveIndex(((index % count) + count) % count);
+	};
 
 	return (
 		<Section id="addons" className="pb-20 md:pb-28 scroll-mt-24">
@@ -1217,52 +1283,109 @@ function MarketplaceSection() {
 			</div>
 
 			<div className="grid grid-cols-1 lg:grid-cols-2 gap-5 md:gap-6 items-stretch">
-				{/* Preview card — updates with selected pill */}
-				<div className="rounded-[16px] sm:rounded-[20px] overflow-hidden bg-[#F6FAFC] flex flex-col min-h-[400px] sm:min-h-[480px] md:min-h-[560px]">
-					{active.fullCard ? (
-						<img src={active.image} alt={active.title} className="w-full h-full flex-1 object-cover object-top" />
-					) : (
-						<>
-							<div className="px-5 pt-6 sm:px-8 sm:pt-8 md:px-10 md:pt-10">
-								<p className="text-[13px] font-ubuntu-medium mb-2" style={{ color: ORANGE }}>
-									AI Tool
-								</p>
-								<h3 className="text-[24px] sm:text-[26px] md:text-[32px] font-ubuntu-bold text-[#0A1628] leading-tight mb-3">
-									{active.title}
-								</h3>
-								<p className="text-[#6B7C8F] font-ubuntu-regular text-[14px] md:text-[15px] leading-relaxed max-w-md">
-									{active.description}
-								</p>
-							</div>
-							<div className="flex-1 flex items-end justify-center px-3 pb-2 sm:px-4 md:px-6">
-								<img src={active.image} alt={active.title} className="w-full max-w-[460px] object-contain object-bottom" />
-							</div>
-						</>
-					)}
-				</div>
-
-				{/* AI Marketplace */}
+				{/* Write-up + stacked card preview (pill-driven) */}
 				<div
-					className="rounded-[16px] sm:rounded-[20px] overflow-hidden px-5 py-7 sm:px-8 sm:py-9 md:px-12 md:py-12 flex flex-col min-h-0 sm:min-h-[480px] md:min-h-[560px]"
-					style={{ background: '#E46A45' }}
+					className="relative rounded-[20px] overflow-hidden flex flex-col min-h-[540px] sm:min-h-[580px] md:min-h-[620px]"
+					style={{ background: '#F6FAFC' }}
 				>
-					<p className="text-[15px] md:text-[16px] font-ubuntu-medium text-white mb-3">Smarter security, on demand.</p>
-					<h3 className="text-[28px] sm:text-[32px] md:text-[40px] font-ubuntu-bold text-white leading-[1.15] mb-4">AI Marketplace</h3>
-					<p className="text-white font-ubuntu-regular text-[15px] md:text-[16px] leading-[1.55] mb-6 sm:mb-8 max-w-[440px]">
-						Need one AI tool without upgrading your whole plan? Buy it on its own from the in-app AI Marketplace. Available on every plan, including the free one.
-					</p>
+					<div className="relative z-[3] px-6 pt-7 sm:px-8 sm:pt-8 md:px-10 md:pt-9 pb-3 shrink-0">
+						<p className="text-[13px] font-ubuntu-medium mb-2.5" style={{ color: ORANGE }}>
+							AI Tool
+						</p>
+						<h3
+							key={`${active.id}-title`}
+							className="marketplace-copy-in text-[24px] sm:text-[28px] md:text-[32px] font-ubuntu-bold text-[#0A1628] leading-[1.15] mb-2.5"
+						>
+							{active.title}
+						</h3>
+						<p
+							key={`${active.id}-desc`}
+							className="marketplace-copy-in text-[#6B7C8F] font-ubuntu-regular text-[14px] md:text-[15px] leading-relaxed max-w-md"
+						>
+							{active.description}
+						</p>
+					</div>
 
-					<div className="flex flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-3 sm:gap-y-3 mb-8 sm:mb-10">
-						{MARKETPLACE_TOOLS.map((tool) => {
-							const isActive = tool.id === activeId;
+					<div className="relative flex-1 min-h-[280px] sm:min-h-[320px] md:min-h-[360px] flex items-center justify-center px-2 overflow-hidden">
+						{MARKETPLACE_TOOLS.map((tool, index) => {
+							const offset = marketplaceOffset(index, activeIndex, count);
+							const isActive = offset === 0;
+							const abs = Math.abs(offset);
+
+							const slide = offset === 0 ? 0 : offset * 36 + (offset > 0 ? 4 : -4) * Math.max(0, abs - 1);
+							const scale = isActive ? 1 : abs === 1 ? 0.9 : 0.82;
+							const y = isActive ? 0 : abs === 1 ? 10 : 18;
+							const opacity = isActive ? 1 : abs === 1 ? 0.45 : 0.12;
+							const zIndex = isActive ? 5 : Math.max(1, 4 - abs);
+							const blur = isActive ? 0 : abs === 1 ? 0.4 : 1.2;
+
 							return (
 								<button
 									key={tool.id}
 									type="button"
-									onClick={() => setActiveId(tool.id)}
-									aria-pressed={isActive}
-									className={`inline-flex items-center rounded-full border px-3 py-2 sm:px-4 sm:py-2.5 text-[12px] sm:text-[13px] md:text-[14px] font-ubuntu-medium cursor-pointer transition-colors ${
-										isActive ? 'bg-white text-[#E46A45] border-white' : 'bg-transparent text-white border-white hover:bg-white/10'
+									onClick={() => {
+										if (!isActive) goTo(index);
+									}}
+									aria-label={isActive ? tool.title : `Show ${tool.title}`}
+									aria-current={isActive ? 'true' : undefined}
+									tabIndex={isActive || abs > 1 ? -1 : 0}
+									className="marketplace-card absolute left-1/2 top-1/2 w-[58%] max-w-[240px] sm:max-w-[260px] md:max-w-[280px] border-none bg-transparent p-0"
+									style={{
+										aspectRatio: '600 / 540',
+										height: 'auto',
+										maxHeight: '90%',
+										transform: `translate3d(calc(-50% + ${slide}%), calc(-50% + ${y}px), 0) scale(${scale})`,
+										opacity,
+										zIndex,
+										filter: blur ? `blur(${blur}px)` : 'blur(0px)',
+										pointerEvents: abs === 1 ? 'auto' : 'none',
+										cursor: abs === 1 ? 'pointer' : 'default',
+									}}
+								>
+									<span
+										className="marketplace-card-face relative flex items-center justify-center w-full h-full overflow-hidden rounded-[20px] sm:rounded-[24px] bg-white p-3 sm:p-4"
+										style={{
+											boxShadow: isActive
+												? '0 20px 40px rgba(10, 22, 40, 0.14), 0 4px 10px rgba(10, 22, 40, 0.05)'
+												: '0 8px 20px rgba(10, 22, 40, 0.08)',
+										}}
+									>
+										<img
+											src={tool.image}
+											alt=""
+											className="pointer-events-none select-none block w-full h-full object-contain object-center rounded-[14px] sm:rounded-[16px]"
+											draggable={false}
+										/>
+									</span>
+								</button>
+							);
+						})}
+					</div>
+				</div>
+
+				{/* AI Marketplace CTA — pills drive the stacked preview */}
+				<div
+					className="rounded-[20px] overflow-hidden px-6 py-8 sm:px-8 sm:py-9 md:px-11 md:py-11 flex flex-col min-h-[540px] sm:min-h-[580px] md:min-h-[620px]"
+					style={{ background: '#E46A45' }}
+				>
+					<p className="text-[15px] md:text-[16px] font-ubuntu-medium text-white/90 mb-3">Smarter security, on demand.</p>
+					<h3 className="text-[28px] sm:text-[32px] md:text-[40px] font-ubuntu-bold text-white leading-[1.15] mb-4">AI Marketplace</h3>
+					<p className="text-white/95 font-ubuntu-regular text-[15px] md:text-[16px] leading-[1.55] mb-7 sm:mb-8 max-w-[440px]">
+						Need one AI tool without upgrading your whole plan? Buy it on its own from the in-app AI Marketplace. Available on every plan, including the free one.
+					</p>
+
+					<div className="flex flex-wrap items-center gap-2 sm:gap-2.5 mb-8 sm:mb-10" role="tablist" aria-label="AI marketplace tools">
+						{MARKETPLACE_TOOLS.map((tool, index) => {
+							const isActive = index === activeIndex;
+							return (
+								<button
+									key={tool.id}
+									type="button"
+									role="tab"
+									aria-selected={isActive}
+									onClick={() => goTo(index)}
+									className={`inline-flex items-center rounded-full border px-3.5 py-2 sm:px-4 sm:py-2.5 text-[12px] sm:text-[13px] font-ubuntu-medium cursor-pointer transition-colors ${
+										isActive ? 'bg-white text-[#E46A45] border-white' : 'bg-transparent text-white border-white/70 hover:bg-white/10 hover:border-white'
 									}`}
 								>
 									{tool.label}
@@ -1271,14 +1394,14 @@ function MarketplaceSection() {
 						})}
 					</div>
 
-					<p className="text-white font-ubuntu-regular text-[13px] md:text-[14px] mb-5 mt-auto">
+					<p className="text-white/85 font-ubuntu-regular text-[13px] md:text-[14px] mb-5 mt-auto">
 						Each tool is priced separately. See prices in the app.
 					</p>
 
 					<button
 						type="button"
 						onClick={() => router.push('/contact?reason=Request%20a%20Demo')}
-						className="w-full sm:w-auto self-stretch sm:self-start rounded-[12px] px-14 sm:px-16 md:px-[72px] min-w-0 sm:min-w-[280px] h-[52px] sm:h-[56px] md:h-[60px] font-ubuntu-medium text-[15px] text-white transition-opacity hover:opacity-90 cursor-pointer inline-flex items-center justify-center gap-3 border-none"
+						className="w-full sm:w-auto self-stretch sm:self-start rounded-[12px] px-10 sm:px-14 md:px-16 min-w-0 sm:min-w-[260px] h-[52px] sm:h-[56px] font-ubuntu-medium text-[15px] text-white transition-opacity hover:opacity-90 cursor-pointer inline-flex items-center justify-center gap-3 border-none"
 						style={{ background: '#1B3E54' }}
 					>
 						Book a demo
@@ -1297,7 +1420,10 @@ function MarketplaceSection() {
 /* ------------------------------------------------------------------ */
 /*  Price notes ticker                                                  */
 /* ------------------------------------------------------------------ */
-const TICKER_PHRASES = ['Residents never pay', 'All prices are in Nigerian naira and exclude VAT.'] as const;
+const TICKER_PHRASES = [
+	'Residents and staff use the app at no extra cost',
+	'Setup is currently free. Prices exclude VAT (7.5%).',
+] as const;
 
 function PriceTicker() {
 	const sequence = Array.from({ length: 12 }, (_, i) => TICKER_PHRASES[i % TICKER_PHRASES.length]);
@@ -1374,12 +1500,36 @@ function FeaturesOverlay({
 		setCheckedMap((prev) => {
 			const next = { ...prev };
 			const turningOn = !prev[feat.key!];
+			const group = feat.tierGroup;
+			const tier = feat.tier;
 
-			if (feat.kind === 'ai' && feat.tierGroup && turningOn) {
-				for (const other of plan.features) {
-					if (other.key && other.tierGroup === feat.tierGroup) {
-						next[other.key] = other.key === feat.key;
+			if (feat.kind === 'ai' && group && tier) {
+				const inGroup = plan.features.filter((f) => f.tierGroup === group && f.key);
+				if (turningOn) {
+					if (tier === 3) {
+						// Tier three is always standalone.
+						for (const other of inGroup) {
+							if (other.key) next[other.key] = other.key === feat.key;
+						}
+					} else {
+						for (const other of inGroup) {
+							if (other.tier === 3 && other.key) next[other.key] = false;
+						}
+						next[feat.key!] = true;
+						// Tier two requires tier one.
+						if (tier === 2) {
+							const tier1 = inGroup.find((f) => f.tier === 1);
+							if (tier1?.key) next[tier1.key] = true;
+						}
 					}
+					return next;
+				}
+
+				next[feat.key!] = false;
+				// Turning off tier one also clears tier two.
+				if (tier === 1) {
+					const tier2 = inGroup.find((f) => f.tier === 2);
+					if (tier2?.key) next[tier2.key] = false;
 				}
 				return next;
 			}
@@ -1428,21 +1578,12 @@ function FeaturesOverlay({
 						<div className="text-center mb-7">
 							{plan.showFrom && <p className="text-[10px] font-ubuntu-regular tracking-[0.14em] uppercase text-white/40 mb-1.5">From</p>}
 							<p className="text-[40px] font-ubuntu-regular text-white leading-none mb-2">{plan.price}</p>
-							{plan.overlayDetail ? (
-								<p className="text-[13px] font-ubuntu-regular" style={{ color: ORANGE }}>
-									{plan.overlayDetail}
-								</p>
-							) : plan.detailMuted ? (
-								<p className="text-[13px] font-ubuntu-regular leading-snug">
-									<span className="text-white">{plan.detail}</span>
-									<br />
-									<span style={{ color: ORANGE }}>{plan.detailMuted}</span>
-								</p>
-							) : (
-								<p className="text-[13px] font-ubuntu-regular" style={{ color: ORANGE }}>
-									{plan.detail}
-								</p>
-							)}
+							<p className="text-[13px] font-ubuntu-regular" style={{ color: ORANGE }}>
+								{plan.overlayDetail ?? plan.detail}
+							</p>
+							{plan.plusFee ? (
+								<p className="text-[13px] font-ubuntu-medium text-white mt-1.5">{plan.plusFee}</p>
+							) : null}
 						</div>
 
 						<button
@@ -1461,6 +1602,12 @@ function FeaturesOverlay({
 								if (plan.custom) {
 									const featureKey = feat.key ?? feat.label;
 									const isChecked = !!checkedMap[featureKey];
+									const priceHint =
+										typeof feat.price === 'number'
+											? feat.kind === 'ai'
+												? `${formatNaira(feat.price)}/mo`
+												: `${formatNaira(feat.price)}/seat`
+											: null;
 									if (feat.locked) {
 										return (
 											<li key={featureKey} className="flex items-start gap-2.5 opacity-90">
@@ -1478,8 +1625,11 @@ function FeaturesOverlay({
 												aria-pressed={isChecked}
 											>
 												<FeatureCheckSquare checked={isChecked} />
-												<span className={`text-[13px] font-ubuntu-regular leading-snug ${isChecked ? 'text-white/80' : 'text-white/50'}`}>
+												<span className={`flex-1 text-[13px] font-ubuntu-regular leading-snug ${isChecked ? 'text-white/80' : 'text-white/50'}`}>
 													{feat.label}
+													{priceHint ? (
+														<span className="block text-[11px] mt-0.5 text-white/40 tabular-nums">{priceHint}</span>
+													) : null}
 												</span>
 											</button>
 										</li>
@@ -1564,21 +1714,16 @@ function PlanCard({ plan, onCta, onViewFeatures }: { plan: Plan; onCta: () => vo
 				/>
 			</div>
 
-			{/* Price */}
+			{/* Price: every paid plan leads with ₦630 per user per month */}
 			<div className="text-center mb-10 flex-1 flex flex-col justify-center">
 				{plan.showFrom && <p className="text-[10px] font-ubuntu-regular tracking-[0.14em] uppercase text-white/40 mb-1.5">From</p>}
 				<p className="text-4xl md:text-[42px] font-ubuntu-regular text-white leading-none mb-2">{plan.price}</p>
-				{plan.detailMuted ? (
-					<p className="text-sm font-ubuntu-regular leading-snug">
-						<span className="text-white">{plan.detail}</span>
-						<br />
-						<span style={{ color: ORANGE }}>{plan.detailMuted}</span>
-					</p>
-				) : (
-					<p className="text-sm font-ubuntu-regular" style={{ color: ORANGE }}>
-						{plan.detail}
-					</p>
-				)}
+				<p className="text-sm font-ubuntu-regular" style={{ color: ORANGE }}>
+					{plan.detail}
+				</p>
+				{plan.plusFee ? (
+					<p className="text-sm font-ubuntu-medium text-white mt-2">{plan.plusFee}</p>
+				) : null}
 			</div>
 
 			{/* View features */}

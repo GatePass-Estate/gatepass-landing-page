@@ -79,23 +79,24 @@ export default function ContactPage() {
 
 function ContactForm() {
 	const searchParams = useSearchParams();
+	const reasonFromQuery = searchParams.get('reason');
+	const topicFromQuery = searchParams.get('topic');
+	const matchedReason =
+		CONTACT_REASONS.find((r) => r.toLowerCase() === (reasonFromQuery ?? '').toLowerCase()) ?? '';
 	const [name, setName] = useState('');
 	const [email, setEmail] = useState('');
-	const [reason, setReason] = useState('');
-	const [message, setMessage] = useState('');
+	const [reason, setReason] = useState(matchedReason);
+	const [message, setMessage] = useState(
+		topicFromQuery
+			? `I am interested in ${topicFromQuery.toLowerCase()} as part of GatePass onboarding.`
+			: '',
+	);
 	const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
 	const [statusMsg, setStatusMsg] = useState('');
 
 	useEffect(() => {
-		document.title = 'Contact Us — GatePass';
+		document.title = 'Contact Us | GatePass';
 	}, []);
-
-	useEffect(() => {
-		const fromQuery = searchParams.get('reason');
-		if (!fromQuery) return;
-		const match = CONTACT_REASONS.find((r) => r.toLowerCase() === fromQuery.toLowerCase());
-		if (match) setReason(match);
-	}, [searchParams]);
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();

@@ -35,6 +35,8 @@ const Navbar = () => {
 		{ label: 'Home', path: '/' },
 		{ label: 'About', path: '/about' },
 		{ label: 'Pricing', path: '/pricing' },
+		{ label: 'Calculator', path: '/pricing#calculate' },
+		{ label: 'FAQ', path: '/pricing#faq' },
 		{ label: 'Contact', path: '/contact' },
 	];
 	return (
@@ -117,6 +119,8 @@ const Footer = () => {
 							{ label: 'Home', path: '/' },
 							{ label: 'About Us', path: '/about' },
 							{ label: 'Pricing', path: '/pricing' },
+							{ label: 'Calculator', path: '/pricing#calculate' },
+							{ label: 'FAQ', path: '/pricing#faq' },
 							{ label: 'Contact', path: '/contact' },
 						].map((l) => (
 							<Link key={l.path} href={l.path} className="text-white hover:text-white text-sm font-inter-medium transition-colors">
@@ -136,6 +140,12 @@ const Footer = () => {
 							</Link>
 							<Link href="/pricing" className="text-white text-base font-inter-light transition-colors text-left">
 								Pricing
+							</Link>
+							<Link href="/pricing#calculate" className="text-white text-base font-inter-light transition-colors text-left">
+								Calculator
+							</Link>
+							<Link href="/pricing#faq" className="text-white text-base font-inter-light transition-colors text-left">
+								FAQ
 							</Link>
 							<Link href="/contact" className="text-white text-base font-inter-light transition-colors text-left">
 								Contact
