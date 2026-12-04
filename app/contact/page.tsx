@@ -132,8 +132,7 @@ function ContactForm() {
 		setStatus('loading');
 		setStatusMsg('');
 
-		const effectiveReason = reason || (isOnboarding ? 'Integration & Onboarding' : '');
-		if (!effectiveReason) {
+		if (!reason) {
 			setStatus('error');
 			setStatusMsg('Please select a contact reason.');
 			return;
@@ -146,8 +145,10 @@ function ContactForm() {
 				body: JSON.stringify({
 					name,
 					email,
-					reason: effectiveReason,
-					message: message.trim() || (isOnboarding ? ONBOARDING_MESSAGE_PLACEHOLDER : message),
+					reason,
+					message:
+						message.trim() ||
+						(reason === 'Integration & Onboarding' ? ONBOARDING_MESSAGE_PLACEHOLDER : message),
 				}),
 			});
 			const data = await res.json();
@@ -156,7 +157,7 @@ function ContactForm() {
 				setStatusMsg('Thank you for reaching out! We will get back to you soon.');
 				setName('');
 				setEmail('');
-				setReason(isOnboarding ? 'Integration & Onboarding' : '');
+				setReason(matchedReason || '');
 				setMessage('');
 			} else {
 				setStatus('error');
@@ -214,57 +215,59 @@ function ContactForm() {
 						/>
 					</div>
 
-					{!isOnboarding && (
-						<div className="relative">
-							<select
-								value={reason}
-								onChange={(e) => setReason(e.target.value)}
-								disabled={status === 'loading'}
-								className="w-full bg-transparent text-white placeholder-white/35 text-sm font-inter-regular outline-none px-5 py-4 pr-12 rounded-xl transition-all focus:ring-1 appearance-none disabled:opacity-50 disabled:cursor-not-allowed"
-								style={{
-									background: LP.cardBg,
-									border: `1px solid ${LP.accent}`,
-									boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.2)',
-								}}
-								onFocus={(e) => {
-									e.currentTarget.style.borderColor = LP.accentBorder;
-									e.currentTarget.style.boxShadow = `0 0 0 3px ${LP.accentSoft}`;
-								}}
-								onBlur={(e) => {
-									e.currentTarget.style.borderColor = LP.accent;
-									e.currentTarget.style.boxShadow = 'inset 0 1px 2px rgba(0,0,0,0.2)';
-								}}
-							>
-								<option value="" disabled className="text-gray-500 bg-white">
-									Select a reason
+					<div className="relative">
+						<select
+							value={reason}
+							onChange={(e) => setReason(e.target.value)}
+							disabled={status === 'loading'}
+							className="w-full bg-transparent text-white placeholder-white/35 text-sm font-inter-regular outline-none px-5 py-4 pr-12 rounded-xl transition-all focus:ring-1 appearance-none disabled:opacity-50 disabled:cursor-not-allowed"
+							style={{
+								background: LP.cardBg,
+								border: `1px solid ${LP.accent}`,
+								boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.2)',
+							}}
+							onFocus={(e) => {
+								e.currentTarget.style.borderColor = LP.accentBorder;
+								e.currentTarget.style.boxShadow = `0 0 0 3px ${LP.accentSoft}`;
+							}}
+							onBlur={(e) => {
+								e.currentTarget.style.borderColor = LP.accent;
+								e.currentTarget.style.boxShadow = 'inset 0 1px 2px rgba(0,0,0,0.2)';
+							}}
+						>
+							<option value="" disabled className="text-gray-500 bg-white">
+								Select a reason
+							</option>
+							{CONTACT_REASONS.map((option) => (
+								<option key={option} value={option} className="text-gray-900 bg-white">
+									{option}
 								</option>
-								{CONTACT_REASONS.map((option) => (
-									<option key={option} value={option} className="text-gray-900 bg-white">
-										{option}
-									</option>
-								))}
-							</select>
-							<svg
-								className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-white"
-								width="16"
-								height="16"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								strokeWidth="2"
-								strokeLinecap="round"
-								strokeLinejoin="round"
-							>
-								<polyline points="6 9 12 15 18 9" />
-							</svg>
-						</div>
-					)}
+							))}
+						</select>
+						<svg
+							className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-white"
+							width="16"
+							height="16"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							strokeWidth="2"
+							strokeLinecap="round"
+							strokeLinejoin="round"
+						>
+							<polyline points="6 9 12 15 18 9" />
+						</svg>
+					</div>
 
 					<TextArea
-						placeholder={isOnboarding ? ONBOARDING_MESSAGE_PLACEHOLDER : 'Your message ...'}
+						placeholder={
+							reason === 'Integration & Onboarding'
+								? ONBOARDING_MESSAGE_PLACEHOLDER
+								: 'Your message ...'
+						}
 						value={message}
 						onChange={setMessage}
-						rows={isOnboarding ? 5 : 8}
+						rows={reason === 'Integration & Onboarding' ? 5 : 8}
 						disabled={status === 'loading'}
 					/>
 
