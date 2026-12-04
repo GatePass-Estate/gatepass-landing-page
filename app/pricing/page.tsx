@@ -521,12 +521,21 @@ export default function PricingPage() {
 	}, []);
 
 	useEffect(() => {
-		const hash = window.location.hash.replace('#', '');
-		if (!hash) return;
-		const el = document.getElementById(hash);
-		if (el) {
-			requestAnimationFrame(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-		}
+		const raw = window.location.hash.replace('#', '');
+		if (!raw) return;
+		// Accept both #calculator and legacy #calculate.
+		const hash = raw === 'calculate' ? 'calculator' : raw;
+		const scrollToHash = () => {
+			const el = document.getElementById(hash);
+			if (!el) return false;
+			el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			return true;
+		};
+		requestAnimationFrame(() => {
+			if (scrollToHash()) return;
+			// Layout may still be settling after first paint.
+			window.setTimeout(scrollToHash, 100);
+		});
 	}, []);
 
 	useEffect(() => {
@@ -562,7 +571,7 @@ export default function PricingPage() {
 	}, [planPickerOpen]);
 
 	const scrollToCalculator = () => {
-		document.getElementById('calculate')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		document.getElementById('calculator')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 	};
 
 	const handleCta = () => {
@@ -658,7 +667,7 @@ export default function PricingPage() {
 			{/* ========================================================= */}
 			{/*  CALCULATOR                                                */}
 			{/* ========================================================= */}
-			<div id="calculate" className="w-full pb-16 md:pb-28 px-4 sm:px-5 md:px-10 scroll-mt-24">
+			<div id="calculator" className="w-full pb-16 md:pb-28 px-4 sm:px-5 md:px-10 scroll-mt-24">
 				<div
 					className="mx-auto w-full max-w-[1520px] rounded-[12px] p-5 sm:p-7 md:p-10 lg:p-[48px] md:min-h-[900px] flex flex-col justify-center"
 					style={{ background: 'rgba(26, 45, 66, 0.44)' }}
@@ -668,7 +677,7 @@ export default function PricingPage() {
 						<div className="flex flex-col min-w-0">
 							<div className="mb-6 md:mb-9">
 								<h2 className="text-[24px] sm:text-[26px] md:text-[34px] font-ubuntu-regular text-white mb-3 leading-[1.25]">
-									<a href="#calculate" className="text-inherit no-underline hover:underline decoration-white/40 underline-offset-4">
+									<a href="#calculator" className="text-inherit no-underline hover:underline decoration-white/40 underline-offset-4">
 										Calculate Your GatePass Cost.
 									</a>
 								</h2>
@@ -1027,7 +1036,7 @@ export default function PricingPage() {
 							</p>
 							<p className="text-white font-ubuntu-bold text-[22px] sm:text-[24px] md:text-[28px] leading-none">= Monthly bill</p>
 							<a
-								href="#calculate"
+								href="#calculator"
 								className="inline-flex items-center gap-1.5 text-white font-ubuntu-medium text-[14px] md:text-[15px] underline underline-offset-4 decoration-white/55 hover:decoration-white transition-colors mt-1"
 							>
 								See how the numbers work
