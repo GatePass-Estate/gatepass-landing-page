@@ -156,6 +156,35 @@ body {
   will-change: transform;
 }
 
+.marketplace-card {
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  transition:
+    transform 900ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 900ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 900ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity, filter;
+}
+
+.marketplace-card-face {
+  transition: box-shadow 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes marketplaceCopyIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.marketplace-copy-in {
+  animation: marketplaceCopyIn 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 .pricing-user-slider {
   -webkit-appearance: none;
   appearance: none;
