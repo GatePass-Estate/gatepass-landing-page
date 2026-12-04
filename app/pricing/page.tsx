@@ -54,7 +54,7 @@ type Plan = {
 const FREE_FEATURES: PlanFeature[] = [
 	{ label: "Visitor's Access Code" },
 	{ label: "Resident's Access Code" },
-	{ label: 'Historical records, 10 days' },
+	{ label: 'Historical records, 14 days' },
 	{ label: 'Household/Department Management' },
 	{ label: 'KYC Identity Verification' },
 	{ label: 'Self Registration' },
@@ -149,7 +149,7 @@ const plans: Plan[] = [
 			{ key: 'resident_access_code', label: "Resident's Access Code", locked: true, checked: true },
 			{
 				key: 'basic_historical_records',
-				label: 'Historical records, 10 days',
+				label: 'Historical records, 14 days',
 				locked: true,
 				checked: true,
 			},
@@ -267,7 +267,7 @@ const compareColumns = ['Access', 'Watch', 'Sentinel', 'Command'];
 const compareRows: CompareRow[] = [
 	{ feature: "Visitor's Access Code", values: [true, true, true, true] },
 	{ feature: "Resident's Access Code", values: [true, true, true, true] },
-	{ feature: 'Historical records', values: ['10 days', '3 months', '6 months', '1 year'] },
+	{ feature: 'Historical records', values: ['14 days', '3 months', '6 months', '1 year'] },
 	{ feature: 'Household/Department Management', values: [true, true, true, true] },
 	{ feature: 'KYC Identity Verification', values: [true, true, true, true] },
 	{ feature: 'Self Registration', values: [true, true, true, true] },
