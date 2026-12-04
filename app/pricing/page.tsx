@@ -25,7 +25,7 @@ type PlanFeature = {
 	/** Naira amount from the rate card. */
 	price?: number;
 	locked?: boolean;
-	/** AI features in the same group are mutually exclusive by tier. */
+	/** AI features in the same parent group (base + review options). */
 	tierGroup?: 'incident_report_summary' | 'access_anomaly_detection';
 	tier?: 1 | 2 | 3;
 };
@@ -54,15 +54,20 @@ type Plan = {
 const FREE_FEATURES: PlanFeature[] = [
 	{ label: "Visitor's Access Code" },
 	{ label: "Resident's Access Code" },
-	{ label: 'Recent Historical Records, 14 days' },
+	{ label: 'Historical records, 10 days' },
 	{ label: 'Household/Department Management' },
 	{ label: 'KYC Identity Verification' },
 	{ label: 'Self Registration' },
 ];
 
+function withHistoricalRetention(features: PlanFeature[], retention: string): PlanFeature[] {
+	return features.map((f) =>
+		f.label.startsWith('Historical records') ? { ...f, label: `Historical records, ${retention}` } : f,
+	);
+}
+
 const WATCH_FEATURES: PlanFeature[] = [
-	...FREE_FEATURES,
-	{ label: 'Extended Historical Records' },
+	...withHistoricalRetention(FREE_FEATURES, '3 months'),
 	{ label: 'Guest and Subordinate Management' },
 	{ label: 'Incident Reporting and Review' },
 	{ label: 'Broadcasts and Announcements' },
@@ -70,13 +75,13 @@ const WATCH_FEATURES: PlanFeature[] = [
 ];
 
 const SENTINEL_FEATURES: PlanFeature[] = [
-	...WATCH_FEATURES,
+	...withHistoricalRetention(WATCH_FEATURES, '6 months'),
 	{ label: 'Access Code Anomaly Scan' },
 	{ label: 'Incident Report Summary and Insights' },
 ];
 
 const COMMAND_FEATURES: PlanFeature[] = [
-	...SENTINEL_FEATURES,
+	...withHistoricalRetention(SENTINEL_FEATURES, '1 year'),
 	{ label: 'Anomaly Scan Results In-house AI Review' },
 	{ label: 'Incident Report In-house AI Review' },
 ];
@@ -127,7 +132,6 @@ const plans: Plan[] = [
 		detail: 'per user, per month',
 		plusFee: '+ ₦15,500',
 		overlayDetail: 'per user, per month + ₦15,500',
-		footnote: 'Fixed fee is charged once per organisation, not per user. Prices exclude VAT (7.5%).',
 		cta: 'Calculate Total Cost',
 		monthly: 15500,
 		features: COMMAND_FEATURES,
@@ -140,14 +144,12 @@ const plans: Plan[] = [
 		detail: 'for multi-site or special needs',
 		cta: 'Select your features',
 		custom: true,
-		footnote:
-			'Access features are always included. Service features are per seat. AI features are a flat monthly fee. Prices exclude VAT (7.5%).',
 		features: [
 			{ key: 'visitor_access_code', label: "Visitor's Access Code", locked: true, checked: true },
 			{ key: 'resident_access_code', label: "Resident's Access Code", locked: true, checked: true },
 			{
 				key: 'basic_historical_records',
-				label: 'Recent Historical Records, 14 days',
+				label: 'Historical records, 10 days',
 				locked: true,
 				checked: true,
 			},
@@ -161,7 +163,7 @@ const plans: Plan[] = [
 			{ key: 'self_registration', label: 'Self Registration', locked: true, checked: true },
 			{
 				key: 'extended_historical_record',
-				label: 'Extended Historical Records',
+				label: 'Extended historical records',
 				kind: 'service',
 				price: 70,
 				checked: true,
@@ -258,41 +260,25 @@ const plans: Plan[] = [
 type Cell = boolean | string;
 
 type CompareRow = { feature: string; values: Cell[] };
-type CompareGroup = { category: string; rows: CompareRow[] };
 
 const compareColumns = ['Access', 'Watch', 'Sentinel', 'Command'];
 
-const compareGroups: CompareGroup[] = [
-	{
-		category: 'Access (Free)',
-		rows: [
-			{ feature: "Visitor's Access Code", values: [true, true, true, true] },
-			{ feature: "Resident's Access Code", values: [true, true, true, true] },
-			{ feature: 'Recent Historical Records, 14 days', values: [true, true, true, true] },
-			{ feature: 'Household/Department Management', values: [true, true, true, true] },
-			{ feature: 'KYC Identity Verification', values: [true, true, true, true] },
-			{ feature: 'Self Registration', values: [true, true, true, true] },
-		],
-	},
-	{
-		category: 'Watch+',
-		rows: [
-			{ feature: 'Extended Historical Records', values: [false, true, true, true] },
-			{ feature: 'Guest and Subordinate Management', values: [false, true, true, true] },
-			{ feature: 'Incident Reporting and Review', values: [false, true, true, true] },
-			{ feature: 'Broadcasts and Announcements', values: [false, true, true, true] },
-			{ feature: 'Advanced Code Management', values: [false, true, true, true] },
-		],
-	},
-	{
-		category: 'AI Security',
-		rows: [
-			{ feature: 'Access Code Anomaly Scan', values: [false, false, true, true] },
-			{ feature: 'Incident Report Summary and Insights', values: [false, false, true, true] },
-			{ feature: 'Anomaly Scan Results In-house AI Review', values: [false, false, false, true] },
-			{ feature: 'Incident Report In-house AI Review', values: [false, false, false, true] },
-		],
-	},
+/** Flat feature list — no middle category tabs. */
+const compareRows: CompareRow[] = [
+	{ feature: "Visitor's Access Code", values: [true, true, true, true] },
+	{ feature: "Resident's Access Code", values: [true, true, true, true] },
+	{ feature: 'Historical records', values: ['10 days', '3 months', '6 months', '1 year'] },
+	{ feature: 'Household/Department Management', values: [true, true, true, true] },
+	{ feature: 'KYC Identity Verification', values: [true, true, true, true] },
+	{ feature: 'Self Registration', values: [true, true, true, true] },
+	{ feature: 'Guest and Subordinate Management', values: [false, true, true, true] },
+	{ feature: 'Incident Reporting and Review', values: [false, true, true, true] },
+	{ feature: 'Broadcasts and Announcements', values: [false, true, true, true] },
+	{ feature: 'Advanced Code Management', values: [false, true, true, true] },
+	{ feature: 'Access Code Anomaly Scan', values: [false, false, true, true] },
+	{ feature: 'Incident Report Summary and Insights', values: [false, false, true, true] },
+	{ feature: 'Anomaly Scan Results In-house AI Review', values: [false, false, false, true] },
+	{ feature: 'Incident Report In-house AI Review', values: [false, false, false, true] },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -344,7 +330,7 @@ const faqs = [
 	},
 	{
 		q: 'Can I buy just one AI feature?',
-		a: 'Yes. Buy single AI features from the in-app AI Marketplace when you need them, on any plan including the free one. Tier two requires tier one; tier three is always standalone.',
+		a: 'Yes. Buy single AI features from the in-app AI Marketplace when you need them, on any plan including the free one. The base scan or summary can stand alone; higher review options also select the base, and all three can be selected together.',
 	},
 	{
 		q: 'Can I choose only the features I need?',
@@ -401,8 +387,7 @@ const defaultCustomFeatures = Object.fromEntries(
 	customPlan.features.filter((f) => f.key).map((f) => [f.key!, !!f.checked || !!f.locked]),
 );
 
-const ONBOARDING_CONTACT_HREF =
-	'/contact?reason=Integration%20%26%20Onboarding&topic=Guest%20contacts';
+const ONBOARDING_CONTACT_HREF = '/contact?reason=Integration%20%26%20Onboarding';
 
 const calculablePlans = plans;
 
@@ -506,7 +491,14 @@ export default function PricingPage() {
 		() => estimateForPlan(selectedPlan, users, customFeatures),
 		[selectedPlan, users, customFeatures],
 	);
-	const displayPrice = estimate.perUser === 0 ? 'FREE' : formatNaira(estimate.perUser);
+	const displayPrice =
+		estimate.plan.id === 'custom'
+			? formatNaira(estimate.total)
+			: estimate.perUser === 0
+				? 'FREE'
+				: formatNaira(estimate.perUser);
+	const displayPriceLabel =
+		estimate.plan.id === 'custom' ? 'Estimated monthly total' : 'Cost per user per month';
 	const userPct = ((users - 1) / (maxUsers - 1)) * 100;
 	const featuresPlan = plans.find((p) => p.id === featuresPlanId) ?? null;
 
@@ -805,7 +797,7 @@ export default function PricingPage() {
 
 							<div className="mb-5 sm:mb-6">
 								<p className="text-[36px] sm:text-[46px] font-ubuntu-bold text-white leading-none mb-2">{displayPrice}</p>
-								<p className="text-[13px] font-ubuntu-regular text-[#8FA3B5]">Cost per user per month</p>
+								<p className="text-[13px] font-ubuntu-regular text-[#8FA3B5]">{displayPriceLabel}</p>
 							</div>
 
 							<div className="h-px w-full mb-5 bg-white/25" />
@@ -912,57 +904,52 @@ export default function PricingPage() {
 				<p className="md:hidden text-[12px] font-ubuntu-regular text-white/45 mb-3 text-center">Swipe sideways to compare plans</p>
 				<div className="overflow-x-auto overscroll-x-contain -mx-4 sm:-mx-6 md:mx-0 pb-2 [scrollbar-width:thin]">
 					<div className="min-w-[720px] md:min-w-[900px]">
-						{compareGroups.map((group) => (
-							<div key={group.category} className="mb-0">
-								{/* Section header bar — padding lives on cells so sticky col stays flush */}
+						{/* Header — Features + plan columns */}
+						<div
+							className="grid items-center"
+							style={{
+								gridTemplateColumns: 'minmax(168px, 1.55fr) repeat(4, minmax(96px, 1fr))',
+								background: '#152A4E',
+							}}
+						>
+							<p
+								className="text-[13px] md:text-[15px] font-ubuntu-semibold text-white sticky left-0 z-[2] py-[18px] pl-4 pr-3 sm:pl-5 md:pl-6"
+								style={{ background: '#152A4E', boxShadow: '6px 0 10px rgba(4,22,45,0.35)' }}
+							>
+								Features
+							</p>
+							{compareColumns.map((col) => (
+								<p key={col} className="text-[13px] md:text-[15px] font-ubuntu-semibold text-white text-center py-[18px] px-2">
+									{col}
+								</p>
+							))}
+						</div>
+
+						{compareRows.map((row, i) => {
+							const rowBg = i % 2 === 0 ? '#04162D' : '#0F2138';
+							return (
 								<div
-									className="grid items-center"
+									key={row.feature}
+									className="grid items-center border-b border-white/5"
 									style={{
 										gridTemplateColumns: 'minmax(168px, 1.55fr) repeat(4, minmax(96px, 1fr))',
-										background: '#152A4E',
+										background: rowBg,
 									}}
 								>
 									<p
-										className="text-[13px] md:text-[15px] font-ubuntu-semibold text-white sticky left-0 z-[2] py-[18px] pl-4 pr-3 sm:pl-5 md:pl-6"
-										style={{ background: '#152A4E', boxShadow: '6px 0 10px rgba(4,22,45,0.35)' }}
+										className="text-[12px] sm:text-[13px] md:text-[14px] font-ubuntu-regular text-white/90 leading-relaxed sticky left-0 z-[2] py-4 sm:py-5 pl-4 pr-3 sm:pl-5 md:pl-6"
+										style={{ background: rowBg, boxShadow: '6px 0 10px rgba(4,22,45,0.35)' }}
 									>
-										{group.category}
+										{row.feature}
 									</p>
-									{compareColumns.map((col) => (
-										<p key={col} className="text-[13px] md:text-[15px] font-ubuntu-semibold text-white text-center py-[18px] px-2">
-											{col}
-										</p>
+									{row.values.map((v, vi) => (
+										<div key={vi} className="flex items-center justify-center min-h-[24px] py-4 sm:py-5 px-2">
+											<CellValue value={v} />
+										</div>
 									))}
 								</div>
-
-								{/* Feature rows */}
-								{group.rows.map((row, i) => {
-									const rowBg = i % 2 === 0 ? '#04162D' : '#0F2138';
-									return (
-										<div
-											key={row.feature}
-											className="grid items-center border-b border-white/5"
-											style={{
-												gridTemplateColumns: 'minmax(168px, 1.55fr) repeat(4, minmax(96px, 1fr))',
-												background: rowBg,
-											}}
-										>
-											<p
-												className="text-[12px] sm:text-[13px] md:text-[14px] font-ubuntu-regular text-white/90 leading-relaxed sticky left-0 z-[2] py-4 sm:py-5 pl-4 pr-3 sm:pl-5 md:pl-6"
-												style={{ background: rowBg, boxShadow: '6px 0 10px rgba(4,22,45,0.35)' }}
-											>
-												{row.feature}
-											</p>
-											{row.values.map((v, vi) => (
-												<div key={vi} className="flex items-center justify-center min-h-[24px] py-4 sm:py-5 px-2">
-													<CellValue value={v} />
-												</div>
-											))}
-										</div>
-									);
-								})}
-							</div>
-						))}
+							);
+						})}
 					</div>
 				</div>
 
@@ -1213,43 +1200,45 @@ export default function PricingPage() {
 /* ------------------------------------------------------------------ */
 /*  AI Marketplace                                                      */
 /* ------------------------------------------------------------------ */
-const MARKETPLACE_TOOL_BLURB =
-	'See unusual patterns, understand user behavior, and uncover hidden insights all from your dashboard.';
-
 const MARKETPLACE_TOOLS = [
 	{
 		id: 'incident-summary',
 		label: 'Incident Report Summary',
 		title: 'Incident Summary Report',
-		description: MARKETPLACE_TOOL_BLURB,
+		description:
+			'Review incident reports in one place with added insight from analysis conducted on the reports.',
 		image: images.incidentSummaryIllust,
 	},
 	{
 		id: 'anomaly-detection',
 		label: 'Anomaly Detection',
 		title: 'Anomaly Detection',
-		description: MARKETPLACE_TOOL_BLURB,
+		description:
+			'Runs anomaly scans in the background and alerts whenever suspicious access is detected. Review analysed instances in one place, with insights into how each case was scored.',
 		image: images.anomalyDetectionIllust,
 	},
 	{
 		id: 'access-volume',
 		label: 'Access Volume Prediction',
 		title: 'Access Volume Prediction',
-		description: MARKETPLACE_TOOL_BLURB,
+		description:
+			'Forecast expected gate traffic so security teams can staff and prepare for busy periods before they arrive.',
 		image: images.accessVolumePredictionIllust,
 	},
 	{
 		id: 'temporary-anomaly',
 		label: 'Temporal Anomaly Detection',
 		title: 'Temporal Anomaly Detection',
-		description: MARKETPLACE_TOOL_BLURB,
+		description:
+			'Spot unusual access timing — late-night spikes, odd visit patterns, and activity that falls outside normal hours.',
 		image: images.temporaryAnomalyDetectionIllust,
 	},
 	{
 		id: 'exploratory-data',
 		label: 'Exploratory Data Analysis',
 		title: 'Exploratory Data Analysis',
-		description: MARKETPLACE_TOOL_BLURB,
+		description:
+			'Explore access trends across people, locations, and time to uncover patterns that routine dashboards miss.',
 		image: images.exploratoryDataAnalysisIllust,
 	},
 ] as const;
@@ -1505,31 +1494,22 @@ function FeaturesOverlay({
 
 			if (feat.kind === 'ai' && group && tier) {
 				const inGroup = plan.features.filter((f) => f.tierGroup === group && f.key);
+				const tier1 = inGroup.find((f) => f.tier === 1);
+				const tier2 = inGroup.find((f) => f.tier === 2);
+				const tier3 = inGroup.find((f) => f.tier === 3);
+
 				if (turningOn) {
-					if (tier === 3) {
-						// Tier three is always standalone.
-						for (const other of inGroup) {
-							if (other.key) next[other.key] = other.key === feat.key;
-						}
-					} else {
-						for (const other of inGroup) {
-							if (other.tier === 3 && other.key) next[other.key] = false;
-						}
-						next[feat.key!] = true;
-						// Tier two requires tier one.
-						if (tier === 2) {
-							const tier1 = inGroup.find((f) => f.tier === 1);
-							if (tier1?.key) next[tier1.key] = true;
-						}
-					}
+					next[feat.key!] = true;
+					// Tier 2 or 3 always pulls in the base (tier 1). They never auto-select each other.
+					if ((tier === 2 || tier === 3) && tier1?.key) next[tier1.key] = true;
 					return next;
 				}
 
 				next[feat.key!] = false;
-				// Turning off tier one also clears tier two.
+				// Turning off the base clears higher options that depend on it.
 				if (tier === 1) {
-					const tier2 = inGroup.find((f) => f.tier === 2);
 					if (tier2?.key) next[tier2.key] = false;
+					if (tier3?.key) next[tier3.key] = false;
 				}
 				return next;
 			}
@@ -1602,12 +1582,6 @@ function FeaturesOverlay({
 								if (plan.custom) {
 									const featureKey = feat.key ?? feat.label;
 									const isChecked = !!checkedMap[featureKey];
-									const priceHint =
-										typeof feat.price === 'number'
-											? feat.kind === 'ai'
-												? `${formatNaira(feat.price)}/mo`
-												: `${formatNaira(feat.price)}/seat`
-											: null;
 									if (feat.locked) {
 										return (
 											<li key={featureKey} className="flex items-start gap-2.5 opacity-90">
@@ -1625,11 +1599,10 @@ function FeaturesOverlay({
 												aria-pressed={isChecked}
 											>
 												<FeatureCheckSquare checked={isChecked} />
-												<span className={`flex-1 text-[13px] font-ubuntu-regular leading-snug ${isChecked ? 'text-white/80' : 'text-white/50'}`}>
+												<span
+													className={`flex-1 text-[13px] font-ubuntu-regular leading-snug ${isChecked ? 'text-white/80' : 'text-white/50'}`}
+												>
 													{feat.label}
-													{priceHint ? (
-														<span className="block text-[11px] mt-0.5 text-white/40 tabular-nums">{priceHint}</span>
-													) : null}
 												</span>
 											</button>
 										</li>

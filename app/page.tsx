@@ -87,9 +87,7 @@ export default function LandingPage() {
 							</BodyText>
 							<div className="hidden md:flex justify-center md:justify-start">
 								<RoundedButton
-									onPress={() =>
-										router.push('/contact?reason=Integration%20%26%20Onboarding&topic=Guest%20contacts')
-									}
+									onPress={() => router.push('/contact?reason=Integration%20%26%20Onboarding')}
 									icon={icons.rightLink}
 								>
 									Get Started
