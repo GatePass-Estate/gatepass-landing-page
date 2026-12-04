@@ -1230,7 +1230,7 @@ const MARKETPLACE_TOOLS = [
 		label: 'Temporal Anomaly Detection',
 		title: 'Temporal Anomaly Detection',
 		description:
-			'Spot unusual access timing — late-night spikes, odd visit patterns, and activity that falls outside normal hours.',
+			'Spot unusual access timing: late-night spikes, odd visit patterns, and activity that falls outside normal hours.',
 		image: images.temporaryAnomalyDetectionIllust,
 	},
 	{
